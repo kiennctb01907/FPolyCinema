@@ -47,6 +47,7 @@ Mục lục và cách đọc mã yêu cầu như [S3.6-04 P4]: docs/README.md. T
   - [S3.6-10 P4] VIETQR_SIM: POS hiện QR mô phỏng; sau khi khách quét, thu ngân bấm "Đã nhận tiền".
   - [S3.6-11 P6] VIETQR_SIM: QR mô phỏng hiện thêm trên màn hình phụ của quầy (UI P2).
   - [S3.6-12 P5] WALLET: dành cho thành viên đã tra cứu; trừ ví theo 3.13.
+  - [S3.6-32 P8] WALLET và đổi điểm tại quầy cần mã xác nhận 6 số của chính khách, không chỉ tra cứu số điện thoại: trang Tài khoản của khách hiện mã đổi mỗi 60 giây (HMAC theo khóa riêng của khách, nhận mã của bước hiện tại và bước liền trước); thiếu, sai hoặc hết hạn thì MEMBER_CODE_INVALID; sai 5 lần liên tiếp thì khóa 5 phút. Đổi sang thành viên khác thì bỏ số điểm đã đổi của người trước (BUG-087).
   - [S3.6-13 P4] Có thể dùng kèm voucher, điểm.
 - Khi hóa đơn chuyển finish:
   - [S3.6-14 P4] Tạo Tickets và mã QR; ShowtimeSeats chuyển BOOKED.
@@ -80,3 +81,4 @@ Mục lục và cách đọc mã yêu cầu như [S3.6-04 P4]: docs/README.md. T
   - [S3.7-06 P5] Không giữ được thì chuyển OVERBOOKED_REFUNDED: hoàn tiền về phương thức gốc, tặng voucher CompensationVoucherAmount, tạo Notifications và phát PAYMENT_STATUS_CHANGED.
 - [S3.7-07 P5] Thanh toán thất bại: hóa đơn vẫn waiting đến khi hết hạn; khách thử lại được.
 - [S3.7-08 P5] Trang chờ thanh toán đếm ngược theo HoldExpiresAt và nghe PAYMENT_STATUS_CHANGED để tự chuyển sang vé điện tử.
+- [S3.7-09 P8] Thanh toán thành công nhưng không chốt được vé (số tiền không khớp tổng hóa đơn, voucher vừa hết hạn hoặc hết lượt, kho không đủ, ghế không còn giữ): trong transaction riêng ghi khoản thu với ProviderTxnId rồi hoàn ngay cùng số tiền về phương thức gốc, chuyển yêu cầu PENDING sang FAILED, tạo Notifications nêu lý do và phát PAYMENT_STATUS_CHANGED; trả 200 để cổng không gửi lại. Hóa đơn còn hạn thì vẫn waiting để khách sửa đơn và thanh toán lại. Nhánh đến muộn (3.7-05) cũng kiểm số tiền như nhánh còn hạn (BUG-085).

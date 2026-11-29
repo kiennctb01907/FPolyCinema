@@ -209,9 +209,12 @@ public sealed partial class DbSeeder
         return list;
     }
 
-    /// <summary>Online chỉ bán vé ADULT và U22 (các loại giảm theo luật chỉ bán tại quầy).</summary>
+    /// <summary>
+    /// Online chỉ bán vé ADULT: U22 và các loại giảm theo luật chỉ bán tại quầy (CONTRACTS mục 4, quyết định 27/11/2026).
+    /// Vẫn rút một số ngẫu nhiên cho mỗi vé để phần dữ liệu mẫu phía sau giữ nguyên chuỗi ngẫu nhiên như trước.
+    /// </summary>
     private List<string> PickAudienceOnline(int count) =>
-        Enumerable.Range(0, count).Select(_ => _rnd.NextDouble() < 0.88 ? AudienceType.Adult : AudienceType.U22).ToList();
+        Enumerable.Range(0, count).Select(_ => { _rnd.NextDouble(); return AudienceType.Adult; }).ToList();
 
     private List<(SeedDrink Drink, int Qty)> PickFnb(double probability)
     {

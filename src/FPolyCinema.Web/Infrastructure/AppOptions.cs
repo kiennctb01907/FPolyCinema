@@ -8,6 +8,10 @@ public class AuthOptions
     public int OtpValidMinutes { get; set; } = 5;
     public int OtpMaxAttempts { get; set; } = 5;
     public int NewPasswordLength { get; set; } = 10;
+    /// <summary>Số lần đăng nhập sai liên tiếp trước khi khóa tạm (BUG-086, CONTRACTS C7-10).</summary>
+    public int LoginMaxAttempts { get; set; } = 5;
+    /// <summary>Số phút khóa tạm đăng nhập sau khi sai đủ LoginMaxAttempts lần.</summary>
+    public int LoginLockMinutes { get; set; } = 15;
 }
 
 /// <summary>

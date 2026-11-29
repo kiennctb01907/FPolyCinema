@@ -147,4 +147,5 @@ public sealed record MovieCardVm(int Id, string Title, string? PosterUrl, string
 public sealed record FoodCardVm(int Id, string Name, string? Image, long Price, bool SoldOut, int Quantity = 0);
 
 /// <summary>Thẻ KPI (_KpiCard).</summary>
-public sealed record KpiCardVm(string Icon, string Label, string Value, decimal? ChangePercent, string Tone = "info");
+/// <summary>ChangeSuffix: chữ sau phần trăm (mặc định "so với kỳ trước"); ChangeNote: câu hiện khi không có phần trăm (ví dụ hôm qua chưa có số liệu).</summary>
+public sealed record KpiCardVm(string Icon, string Label, string Value, decimal? ChangePercent, string Tone = "info", string ChangeSuffix = "so với kỳ trước", string? ChangeNote = null);

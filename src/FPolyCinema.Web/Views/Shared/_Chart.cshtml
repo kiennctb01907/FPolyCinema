@@ -12,6 +12,10 @@
         <div class="chart-box @(Model.Horizontal ? "chart-box-bar" : null)">
             <canvas id="@Model.Id" role="img" aria-label="@Model.Title"></canvas>
         </div>
-        <script type="application/json" data-chart="@Model.Id">@Json.Serialize(new { type = Model.Type, labels = Model.Labels, horizontal = Model.Horizontal, money = Model.Money, series = Model.Series.Select(s => new { label = s.Label, data = s.Data, tone = s.Tone }) })</script>
+        <script type="application/json" data-chart="@Model.Id">@Json.Serialize(new { type = Model.Type, labels = Model.Labels, horizontal = Model.Horizontal, money = Model.Money, partialLast = Model.PartialLast, series = Model.Series.Select(s => new { label = s.Label, data = s.Data, tone = s.Tone }) })</script>
+        @if (Model.PartialLast)
+        {
+            <p class="small text-muted mb-0 mt-2">Nét đứt cuối biểu đồ là hôm nay, số liệu đang cập nhật.</p>
+        }
     }
 </figure>

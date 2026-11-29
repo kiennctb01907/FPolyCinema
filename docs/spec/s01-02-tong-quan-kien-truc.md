@@ -85,6 +85,7 @@ CLAUDE.md  LAB-PROMPT.md  PROGRESS.md  README.md
   - [S2.5-10 P2] Không có cấu hình (mặc định khi chạy Development) thì ghi thư vào trang /dev/mailbox để xem.
 - [S2.5-11 P2] Bộ lọc toàn cục AutoValidateAntiforgeryToken. AJAX gửi token qua header RequestVerificationToken.
 - [S2.5-12 P4] PIN quản lý (ShiftManager, Manager): 6 chữ số, lưu dạng băm. Sai ManagerPinMaxAttempts lần thì khóa ManagerPinLockMinutes phút.
+- [S2.5-13 P8] Chống dò mật khẩu: đăng nhập sai Auth:LoginMaxAttempts lần liên tiếp thì email đó tạm khóa đăng nhập Auth:LoginLockMinutes phút, kể cả khi lần sau nhập đúng; còn 2 lần trở xuống thì báo số lần còn lại; đăng nhập đúng thì xóa đếm. Đếm trong bộ nhớ máy chủ (không thêm bảng); email chưa có tài khoản cũng được đếm để không lộ email nào đã đăng ký (BUG-086).
 
 ### 2.6 Upload ảnh (theo slide bài 4–5)
 - [S2.6-01 P1] Utils.FileUtil là lớp tĩnh.

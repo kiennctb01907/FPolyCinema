@@ -15,7 +15,7 @@ Bộ spec được chia thành nhiều file nhỏ để Claude Code đọc trọ
 | SPEC 8–9: lộ trình 8 phase, mẫu PROGRESS.md, ngoài phạm vi | docs/spec/s08-09-lo-trinh.md |
 | SPEC 10: danh mục use case UC01–UC40 | docs/spec/s10-use-case.md |
 | UI 1–6: nguyên tắc, token, thư viện, bố cục, thành phần, trạng thái | docs/ui/u01-06-he-thong-thiet-ke.md |
-| UI 7: từng màn hình C1–C7, P1–P7, A1–A9, D1–D4, ảnh mẫu | docs/ui/u07-man-hinh.md |
+| UI 7: từng màn hình C1–C7, P1–P7, A1–A14, D1–D4, ảnh mẫu | docs/ui/u07-man-hinh.md |
 | UI 8–13: sơ đồ ghế, chữ và lời nhắn, tiếp cận, kích thước, điều cấm, kiểm tra giao diện | docs/ui/u08-13-ghe-chu-kiem-tra.md |
 | Tên chuẩn: vai trò, policy, trạng thái, SignalR, cấu hình, mã lỗi, quy ước, stored procedure, tài khoản mẫu | docs/CONTRACTS.md |
 

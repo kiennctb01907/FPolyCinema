@@ -190,6 +190,31 @@ public class Phase2WebTests
     }
 
     [Fact]
+    public async Task Login_FiveWrongPasswords_LocksEmailTemporarily_EvenForCorrectPassword()
+    {
+        // BUG-086: trước đây đăng nhập không giới hạn số lần sai (dò được mật khẩu)
+        using var f = Factory();
+        var c = Client(f);
+        async Task<string> Post(string password)
+        {
+            var html = await (await c.GetAsync("/Login/Login")).Content.ReadAsStringAsync();
+            var t = Regex.Match(html, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"").Groups[1].Value;
+            var res = await c.PostAsync("/Login/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["Email"] = "gate@fpolycinema.vn", ["Password"] = password, ["__RequestVerificationToken"] = t,
+            }));
+            return res.StatusCode == HttpStatusCode.Redirect ? "REDIRECT" : System.Net.WebUtility.HtmlDecode(await res.Content.ReadAsStringAsync());
+        }
+        Assert.DoesNotContain("Còn", await Post("sai-1"));
+        await Post("sai-2");
+        Assert.Contains("Còn 2 lần thử", await Post("sai-3"));
+        Assert.Contains("Còn 1 lần thử", await Post("sai-4"));
+        Assert.Contains("tạm khóa đăng nhập. Bạn thử lại sau 15 phút", await Post("sai-5"));
+        // Đang khóa: mật khẩu đúng cũng không vào được
+        Assert.Contains("tạm khóa đăng nhập", await Post("123456"));
+    }
+
+    [Fact]
     public async Task Register_TermsCheckboxValidatesOnClientAndServer()
     {
         // BUG-075: [Range(typeof(bool), "true", "true")] sinh data-val-range mà jQuery Validate luôn báo lỗi dù đã tích

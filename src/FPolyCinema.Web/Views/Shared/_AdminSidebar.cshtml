@@ -11,13 +11,13 @@
     var groups = new List<(string Title, List<(string Label, string Icon, string? Url, bool ManagerOnly)> Items)>
     {
         ("Tổng quan", new() { ("Bảng điều khiển", "bi-speedometer2", "/admin", true), ("Vận hành ca", "bi-broadcast", "/ops", false) }),
-        ("Bán hàng", new() { ("Bán vé tại quầy", "bi-shop", "/pos/index", false), ("Máy soát vé", "bi-qr-code-scan", "/pos/gate-inspector", false), ("Bếp", "bi-fire", "/pos/fnb-kds", false), ("Hóa đơn", "bi-receipt", "/admin/bills", true), ("Doanh nghiệp", "bi-briefcase", "/admin/corporate", true) }),
-        ("Phim và lịch chiếu", new() { ("Phim", "bi-film", "/admin/movies", false), ("Nhà phát hành", "bi-building", "/admin/distributors", true), ("Lịch chiếu", "bi-calendar3", "/scheduler", true) }),
+        ("Bán hàng", new() { ("Bán vé tại quầy", "bi-shop", "/pos/index", false), ("Máy soát vé", "bi-qr-code-scan", "/pos/gate-inspector", false), ("Bếp", "bi-fire", "/pos/fnb-kds", false), ("Hóa đơn", "bi-receipt", "/admin/bills", true), ("Doanh nghiệp", "bi-briefcase", "/admin/corporate", true), ("Voucher", "bi-ticket-detailed", "/admin/vouchers", true), ("Khách hàng", "bi-person-vcard", "/admin/customers", true) }),
+        ("Phim và lịch chiếu", new() { ("Phim", "bi-film", "/admin/movies", false), ("Thể loại phim", "bi-collection-play", "/admin/genres", false), ("Nhà phát hành", "bi-building", "/admin/distributors", true), ("Lịch chiếu", "bi-calendar3", "/scheduler", true) }),
         ("Rạp và phòng", new() { ("Phòng chiếu", "bi-grid-3x3-gap", "/admin/auditoriums", true), ("Bảng giá", "bi-tags", "/admin/pricing", true) }),
         ("Kho bắp nước", new() { ("Loại đồ uống", "bi-collection", "/admin/categories", false), ("Đồ uống", "bi-cup-straw", "/admin/drinks", false), ("Nguyên liệu", "bi-box-seam", "/admin/materials", true), ("Phiếu hủy hàng", "bi-trash3", "/ops/wastage", false) }),
         ("Nhân sự", new() { ("Nhân viên", "bi-people", "/admin/users", true) }),
         ("Báo cáo", new() { ("Thống kê", "bi-bar-chart", "/admin/reports", true), ("Đối soát nhà phát hành", "bi-file-earmark-spreadsheet", "/admin/reports/settlement", true) }),
-        ("Cấu hình", new() { ("Cấu hình rạp", "bi-gear", "/admin/settings", true) }),
+        ("Cấu hình", new() { ("Cấu hình rạp", "bi-gear", "/admin/settings", true), ("Nhật ký thao tác", "bi-journal-text", "/admin/audit-log", true) }),
     };
     // Mục đang mở: /admin chỉ khớp đúng /admin; /admin/reports không gồm trang đối soát; /ops không gồm phiếu hủy hàng
     bool IsActive(string? url) => url != null && (url == "/admin" ? path.TrimEnd('/').Equals("/admin", StringComparison.OrdinalIgnoreCase)

@@ -46,6 +46,17 @@
                 {
                     <a class="btn btn-ghost" href="@m.TrailerUrl" target="_blank" rel="noopener"><i class="bi bi-play-circle" aria-hidden="true"></i>Xem trailer</a>
                 }
+                @* SPEC 3.15-11, UI C2-10: nhắc khi phim sắp chiếu mở bán *@
+                @if (Model.ComingSoon && !Model.LoggedIn)
+                {
+                    <a class="btn btn-secondary" href="/Login/Login?returnUrl=%2Fmovies%2F@(m.Id)"><i class="bi bi-bell" aria-hidden="true"></i>Nhắc tôi</a>
+                }
+                else if (Model.ComingSoon && Model.IsCustomer)
+                {
+                    <button type="button" class="btn btn-secondary" data-remind-url="/movies/@m.Id/remind" data-reminded="@(Model.Reminded ? "1" : "0")" aria-pressed="@(Model.Reminded ? "true" : "false")">
+                        <i class="bi @(Model.Reminded ? "bi-bell-fill" : "bi-bell")" aria-hidden="true"></i><span data-remind-label>@(Model.Reminded ? "Đã bật nhắc" : "Nhắc tôi")</span>
+                    </button>
+                }
             </div>
         </div>
     </div>
@@ -56,3 +67,7 @@
     <partial name="_ScheduleFilter" model="Model.Filter" />
     <partial name="_Schedule" model="Model.Groups" />
 </section>
+
+@section Scripts {
+    <script src="~/js/pages/movie.js" asp-append-version="true"></script>
+}

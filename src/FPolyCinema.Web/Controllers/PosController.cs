@@ -276,9 +276,9 @@ public class PosController : AppControllerBase
     [HttpPost("apply-voucher")]
     public async Task<IActionResult> ApplyVoucher(string? code) { var ctx = Context(); return await CartAndDisplay(ctx, await _bills.ApplyVoucher(ctx, code)); }
 
-    /// <summary>Đổi điểm thành viên.</summary>
+    /// <summary>Đổi điểm thành viên; số điểm lớn hơn 0 cần memberCode là mã xác nhận 6 số trên trang Tài khoản của khách (BUG-087).</summary>
     [HttpPost("apply-points")]
-    public async Task<IActionResult> ApplyPoints(int points) { var ctx = Context(); return await CartAndDisplay(ctx, await _bills.ApplyPoints(ctx, points)); }
+    public async Task<IActionResult> ApplyPoints(int points, string? memberCode) { var ctx = Context(); return await CartAndDisplay(ctx, await _bills.ApplyPoints(ctx, points, memberCode)); }
 
     /// <summary>QR chuyển khoản mô phỏng (VIETQR_SIM) cho số tiền của hóa đơn.</summary>
     [HttpGet("payment-qr")]
@@ -293,12 +293,15 @@ public class PosController : AppControllerBase
         return ApiOk(new { dataUri, code = bill.Code, amount = bill.Total, amountText = Fmt.Money(bill.Total) });
     }
 
-    /// <summary>Thanh toán: method CASH (cashReceived là tiền khách đưa) hoặc VIETQR_SIM (sau khi thu ngân bấm "Đã nhận tiền").</summary>
+    /// <summary>
+    /// Thanh toán: method CASH (cashReceived là tiền khách đưa), VIETQR_SIM (sau khi thu ngân bấm "Đã nhận tiền") hoặc WALLET (memberCode là mã xác nhận
+    /// 6 số trên trang Tài khoản của khách, BUG-087).
+    /// </summary>
     [HttpPost("checkout")]
-    public async Task<IActionResult> Checkout(string? method, long? cashReceived)
+    public async Task<IActionResult> Checkout(string? method, long? cashReceived, string? memberCode)
     {
         var ctx = Context();
-        var result = await _bills.Checkout(ctx, method, cashReceived);
+        var result = await _bills.Checkout(ctx, method, cashReceived, memberCode);
         // Màn hình phụ: "Cảm ơn quý khách" kèm mã và QR vé (SPEC 3.6-17); đơn bắp nước lên màn hình bếp ngay (SPEC 3.11-06)
         await _display.PaymentDone(Key(ctx), result.BillId, result.Code);
         await _kds.QueuePosOrder(result.BillId, ctx.CinemaId);

@@ -75,6 +75,7 @@ Mục lục và cách đọc mã yêu cầu như [S3.6-04 P4]: docs/README.md. T
 - [S3.12-10 P4] Các báo cáo khác: tỷ lệ phim Việt (3.1 mục 6), tỷ lệ lấp đầy theo suất, biên bản ca.
 - [S3.12-11 P6] Báo cáo hủy hàng.
 - [S3.12-12 P4] Biểu đồ dùng Chart.js; bộ chọn khoảng ngày có mốc nhanh; xuất được CSV.
+- [S3.12-13 P8] sp_top_5_best_selling_drinks, sp_top_5_best_selling_movies và sp_revenue_by_day nhận thêm tham số tùy chọn @CinemaId INT = NULL (NULL là toàn chuỗi; gọi với hai tham số ngày như chữ ký gốc vẫn ra toàn chuỗi). Bảng điều khiển, tab Doanh thu và CSV doanh thu lọc theo rạp đang chọn như các tab khác; tiêu đề biểu đồ ghi phạm vi (BUG-088).
 
 ### 3.13 Điểm, hạng, ví, voucher
 - [S3.13-01 P4] Cộng điểm khi hóa đơn có CustomerId chuyển finish: phần trả bằng tiền mặt, chuyển khoản hoặc ví × PointEarnPercent[hạng] / 100 / PointValueVnd, làm tròn xuống. Hóa đơn bị hủy thì thu hồi điểm.
@@ -90,3 +91,23 @@ Mục lục và cách đọc mã yêu cầu như [S3.6-04 P4]: docs/README.md. T
 - [S3.14-04 P2] Nhân viên: chỉ xóa cứng khi chưa tạo hóa đơn nào. Nếu đã có thì chỉ được khóa hoặc mở (SetActive). Không ai được tự khóa hay xóa tài khoản mình đang đăng nhập.
 - [S3.14-05 P3] Phòng chiếu: chỉ xóa khi chưa có suất chiếu nào. Ghế: theo 3.2.
 - [S3.14-06 P2] Bị chặn thì trả DELETE_BLOCKED kèm lý do, và gợi ý chuyển sang ngưng hoạt động.
+- [S3.14-07 P8] Thể loại phim: chỉ xóa khi chưa có phim nào thuộc thể loại. Nếu đã có thì chỉ được ngưng (Active = 0).
+
+### 3.15 Khuyến mãi, khách hàng thành viên, nhật ký và tiện ích vé (bổ sung 27/11/2026)
+Căn cứ nghiên cứu (PROGRESS.md, quyết định 100–105): Luật Bảo vệ quyền lợi người tiêu dùng 19/2023/QH15 (giao dịch từ xa); Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (tối thiểu hóa, kiểm soát truy cập, truy vết); Nghị định 52/2024/NĐ-CP (ví điện tử, thẻ trả trước cần giấy phép); thể lệ voucher của rạp và đối tác (một mã mỗi giao dịch, không cộng dồn, không quy đổi tiền mặt).
+- [S3.15-01 P8] Quản lý rạp tạo voucher khuyến mãi PROMO: mã 4–30 ký tự (chữ in hoa, số, gạch ngang), không trùng; loại AMOUNT (số đồng, ít nhất 1.000) hoặc PERCENT (1–100); giá trị đơn tối thiểu; hiệu lực từ–đến (đến sau từ); số lượt dùng tối đa từ 1. Ghi AuditLogs VOUCHER_CREATED.
+- [S3.15-02 P8] Sửa voucher PROMO: chưa có lượt dùng thì sửa mọi thông tin trừ mã; đã có lượt dùng thì chỉ đổi ngày hết hạn, số lượt tối đa (không nhỏ hơn số đã dùng) và bật hoặc tắt, để quyền lợi của khách đã dùng không đổi. Voucher COMPENSATION và CORPORATE sinh tự động nên chỉ xem và bật tắt. Ghi AuditLogs VOUCHER_UPDATED.
+- [S3.15-03 P8] Thể lệ chung hiện ở form voucher và phần Ưu đãi trang chủ: mỗi hóa đơn dùng một voucher, không cộng dồn với voucher khác, không quy đổi thành tiền mặt, không trả lại phần chênh khi giá trị voucher lớn hơn hóa đơn.
+- [S3.15-04 P8] Danh sách voucher: tìm theo mã; lọc theo nguồn và tình trạng (đang dùng được, chưa tới ngày, hết hạn, hết lượt, đã tắt); cột lượt dùng đã dùng/tối đa. Xóa theo 3.14: chưa dùng lần nào và không gắn hợp đồng doanh nghiệp thì xóa được (ghi AuditLogs VOUCHER_DELETED), còn lại đề nghị tắt.
+- [S3.15-05 P8] Khách hàng thành viên: danh sách tìm theo tên, mã thành viên, số điện thoại, email; lọc theo hạng và trạng thái. Danh sách che bớt email và số điện thoại (tối thiểu hóa dữ liệu); trang chi tiết hiện đầy đủ và mỗi lần mở ghi AuditLogs CUSTOMER_VIEWED.
+- [S3.15-06 P8] Chi tiết khách: hạng và tiến độ, điểm, số dư ví, chi tiêu 12 tháng, hóa đơn gần đây, lịch sử ví và điểm, voucher đang sở hữu. Không sửa trực tiếp điểm và ví (chỉ đổi qua giao dịch).
+- [S3.15-07 P8] Khóa hoặc mở tài khoản khách kèm lý do (ít nhất 5 ký tự), ghi AuditLogs CUSTOMER_LOCKED, CUSTOMER_UNLOCKED; tài khoản bị khóa không đăng nhập được, phiên đang mở hết hiệu lực ở request kế tiếp.
+- [S3.15-08 P8] Nhật ký thao tác: quản lý rạp xem AuditLogs mới nhất trước, lọc theo khoảng ngày, hành động, người thực hiện, loại đối tượng; chỉ đọc; xuất CSV.
+- [S3.15-09 P8] Email xác nhận giao dịch online (giao dịch từ xa): hóa đơn online chuyển finish thì gửi email gồm mã đơn, phim, rạp, phòng, giờ chiếu, ghế, bắp nước, tổng tiền, phương thức và liên kết vé điện tử. Hoàn tiền online (khách tự hủy, hủy suất do sự cố, OVERBOOKED_REFUNDED, không chốt được vé) gửi email nêu số tiền và nơi hoàn. Gửi sau khi transaction commit; lỗi gửi không làm hỏng giao dịch, chỉ ghi log.
+- [S3.15-10 P8] Vé điện tử có "Thêm vào lịch" (tệp iCalendar .ics: giờ Việt Nam, địa điểm là rạp, mô tả gồm phòng và ghế) và "In hoặc lưu PDF" (bản in chỉ gồm vé, QR và thông tin đơn).
+- [S3.15-11 P8] Phim sắp chiếu có nút "Nhắc tôi" cho khách đã đăng nhập (bấm lại để bỏ). Khi phim có suất đầu tiên mở bán online, dịch vụ nền tạo Notifications và gửi email một lần cho mỗi người đăng ký (MovieReminders.NotifiedAt).
+- [S3.15-12 P8] Bảng điều khiển: thẻ doanh thu, vé bán và doanh thu bắp nước hôm nay ghi chênh lệch so với cùng giờ hôm qua (tăng hoặc giảm %; hôm qua bằng 0 thì ghi "Hôm qua cùng giờ chưa có").
+- [S3.15-13 P8] Tab Doanh thu khi xem toàn chuỗi có bảng doanh thu theo rạp: số hóa đơn, doanh thu vé, bắp nước, tổng và tỷ trọng; xuất được CSV.
+- [S3.15-14 P8] Quản lý thể loại phim (loại của sản phẩm chính): nhân viên xem danh sách và chi tiết (EmployeeOrManager); chỉ quản lý rạp thêm, sửa, ngưng hoặc bật lại, xóa theo 3.14 (ManagerOnly). Tên tối đa 100 ký tự và không trùng; mô tả tối đa 300 ký tự.
+- [S3.15-15 P8] Mã thể loại sinh tự động từ tên (chữ in hoa không dấu, số, gạch dưới, tối đa 30 ký tự), trùng thì thêm số thứ tự; không đổi sau khi tạo vì Movies.Genres lưu mã. 11 thể loại gốc ở CONTRACTS C3-03 được nạp sẵn.
+- [S3.15-16 P8] Form phim lấy thể loại từ bảng MovieGenres: chỉ chọn mới được thể loại đang hoạt động, phim đã gắn thể loại ngưng thì vẫn giữ được. Danh sách phim lọc được theo thể loại. Đổi tên thể loại thì tên mới hiện ở trang quản trị và web khách.

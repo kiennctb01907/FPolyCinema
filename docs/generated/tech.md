@@ -35,7 +35,7 @@ Thư mục wwwroot/lib: be-vietnam-pro, bootstrap, bootstrap-icons, chart.js, ht
 
 ## Kiểm thử
 
-372 test trong 33 file.
+403 test trong 35 file.
 
 - tests/FPolyCinema.Tests/ArchitectureTests.cs: 9
 - tests/FPolyCinema.Tests/BillStateMachineTests.cs: 14
@@ -43,25 +43,27 @@ Thư mục wwwroot/lib: be-vietnam-pro, bootstrap, bootstrap-icons, chart.js, ht
 - tests/FPolyCinema.Tests/ConventionTests.cs: 4
 - tests/FPolyCinema.Tests/DatabaseTests.cs: 14
 - tests/FPolyCinema.Tests/FileUtilTests.cs: 7
+- tests/FPolyCinema.Tests/GenreTests.cs: 9
 - tests/FPolyCinema.Tests/HubErrorFilterTests.cs: 3
 - tests/FPolyCinema.Tests/InfrastructureTests.cs: 12
 - tests/FPolyCinema.Tests/NlpParserTests.cs: 25
-- tests/FPolyCinema.Tests/Phase2RulesTests.cs: 19
+- tests/FPolyCinema.Tests/Phase2RulesTests.cs: 21
 - tests/FPolyCinema.Tests/Phase2ServiceTests.cs: 9
-- tests/FPolyCinema.Tests/Phase2WebTests.cs: 11
+- tests/FPolyCinema.Tests/Phase2WebTests.cs: 12
 - tests/FPolyCinema.Tests/Phase3RulesTests.cs: 26
 - tests/FPolyCinema.Tests/Phase3ServiceTests.cs: 6
 - tests/FPolyCinema.Tests/Phase3WebTests.cs: 3
 - tests/FPolyCinema.Tests/Phase4RulesTests.cs: 18
 - tests/FPolyCinema.Tests/Phase4ServiceTests.cs: 15
 - tests/FPolyCinema.Tests/Phase4WebTests.cs: 4
-- tests/FPolyCinema.Tests/Phase5RulesTests.cs: 12
-- tests/FPolyCinema.Tests/Phase5ServiceTests.cs: 12
-- tests/FPolyCinema.Tests/Phase5WebTests.cs: 6
+- tests/FPolyCinema.Tests/Phase5RulesTests.cs: 13
+- tests/FPolyCinema.Tests/Phase5ServiceTests.cs: 14
+- tests/FPolyCinema.Tests/Phase5WebTests.cs: 7
 - tests/FPolyCinema.Tests/Phase6RulesTests.cs: 23
-- tests/FPolyCinema.Tests/Phase6ServiceTests.cs: 5
+- tests/FPolyCinema.Tests/Phase6ServiceTests.cs: 6
 - tests/FPolyCinema.Tests/Phase7RulesTests.cs: 11
 - tests/FPolyCinema.Tests/Phase7ServiceTests.cs: 5
+- tests/FPolyCinema.Tests/Phase8FeatureTests.cs: 14
 - tests/FPolyCinema.Tests/Phase8Tests.cs: 17
 - tests/FPolyCinema.Tests/PricingCalculatorTests.cs: 17
 - tests/FPolyCinema.Tests/SeatScoringTests.cs: 10
@@ -78,15 +80,18 @@ src/
   FPolyCinema.Web/
     Background/
       .gitkeep
+      MovieReminderWorker.cs
       SeatHoldSweeper.cs
       ShowtimeClockService.cs
     Controllers/
-      (28 file: .gitkeep, AccountController.cs, AppControllerBase.cs, AssistantController.cs, AuditoriumsController.cs, BillsController.cs, …)
+      (32 file: .gitkeep, AccountController.cs, AppControllerBase.cs, AssistantController.cs, AuditLogController.cs, AuditoriumsController.cs, …)
     DAL/
-      (47 file: AccountDAL.Phase2.cs, AudienceDiscountDAL.cs, AuditLogDAL.cs, AuditoriumDAL.cs, BillDAL.cs, BillDetailDAL.cs, …)
+      (50 file: AccountDAL.Phase2.cs, AdminDAL.Phase8.cs, AudienceDiscountDAL.cs, AuditLogDAL.cs, AuditoriumDAL.cs, BillDAL.cs, …)
     Database/
       01_schema.sql
       02_procedures.sql
+      03_movie_reminders.sql
+      04_movie_genres.sql
     Domain/
       Constants/
         AuditoriumConstants.cs
@@ -99,11 +104,11 @@ src/
         PricingConstants.cs
         Roles.cs
       Rules/
-        (39 file: AgeRules.cs, AiDemandScore.cs, AiScheduler.cs, ApprovalRules.cs, AuditoriumLayout.cs, BillStateMachine.cs, …)
+        (46 file: AgeRules.cs, AiDemandScore.cs, AiScheduler.cs, ApprovalRules.cs, AuditoriumLayout.cs, BillStateMachine.cs, …)
       BusinessRuleException.cs
       FieldErrors.cs
     Entities/
-      (39 file: AudienceDiscount.cs, AuditLog.cs, Auditorium.cs, Bill.cs, BillDetail.cs, Category.cs, …)
+      (42 file: AudienceDiscount.cs, AuditLog.cs, Auditorium.cs, Bill.cs, BillDetail.cs, Category.cs, …)
     Hubs/
       .gitkeep
       CinemaHub.cs
@@ -118,32 +123,24 @@ src/
         Flash.cs
         Middlewares.cs
         QueryUrl.cs
-      (15 file: AppOptions.cs, CinemaRules.cs, DbInitializer.cs, DbSeeder.cs, DbSeeder.Finalize.cs, DbSeeder.Sales.cs, …)
+      (16 file: AppOptions.cs, AuditText.cs, CinemaRules.cs, DbInitializer.cs, DbSeeder.cs, DbSeeder.Finalize.cs, …)
     Properties/
       launchSettings.json
     Services/
-      (36 file: AiSchedulerService.cs, ApprovalService.cs, AuditoriumService.cs, AuthService.cs, BillService.cs, BillStatusService.cs, …)
+      (42 file: AdminExtrasServices.cs, AiSchedulerService.cs, ApprovalService.cs, AuditoriumService.cs, AuthService.cs, BillService.cs, …)
     Utils/
       DBUtil.cs
       FileUtil.cs
       PasswordUtil.cs
     ViewModels/
-      .gitkeep
-      AccountVms.cs
-      AdminVms.cs
-      CustomerVms.cs
-      MustBeTrueAttribute.cs
-      Phase3Vms.cs
-      Phase4AdminVms.cs
-      Phase6Vms.cs
-      Phase7Vms.cs
-      PosVms.cs
-      SharedVms.cs
-      StyleGuideSamples.cs
+      (13 file: .gitkeep, AccountVms.cs, AdminVms.cs, CustomerVms.cs, MustBeTrueAttribute.cs, Phase3Vms.cs, …)
     Views/
       Account/
         _AccountBill.cshtml
         _ProfileForm.cshtml
+        Index.cshtml
+      AuditLog/
+        _Table.cshtml
         Index.cshtml
       Auditoriums/
         Design.cshtml
@@ -172,6 +169,10 @@ src/
         Movie.cshtml
         Movies.cshtml
         Showtimes.cshtml
+      Customers/
+        _Table.cshtml
+        Details.cshtml
+        Index.cshtml
       Demo/
         MultiScreen.cshtml
         Stage.cshtml
@@ -191,6 +192,11 @@ src/
         Form.cshtml
         Index.cshtml
       Gate/
+        Index.cshtml
+      Genres/
+        _Table.cshtml
+        Details.cshtml
+        Form.cshtml
         Index.cshtml
       Home/
         Cancellation.cshtml
@@ -272,6 +278,11 @@ src/
         Details.cshtml
         Form.cshtml
         Index.cshtml
+      Vouchers/
+        _Table.cshtml
+        Details.cshtml
+        Form.cshtml
+        Index.cshtml
       _ViewImports.cshtml
       _ViewStart.cshtml
       .gitkeep
@@ -299,7 +310,7 @@ src/
     Program.cs
 tests/
   FPolyCinema.Tests/
-    (35 file: ArchitectureTests.cs, BillStateMachineTests.cs, BookingAgentTests.cs, ConventionTests.cs, DatabaseTests.cs, FileUtilTests.cs, …)
+    (37 file: ArchitectureTests.cs, BillStateMachineTests.cs, BookingAgentTests.cs, ConventionTests.cs, DatabaseTests.cs, FileUtilTests.cs, …)
 tools/
   deploy/
     monsterasp.ps1

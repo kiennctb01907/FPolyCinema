@@ -7,11 +7,14 @@
   - Doanh thu dùng Tickets.FinalPrice và BillDetails.LineFinalAmount (đã gồm VAT, đã phân bổ giảm giá).
   - Ngày tính theo Bills.PaidAt; khoảng [@StartDate, @EndDate] gồm cả hai đầu.
   - Không gọi hàm lấy giờ của SQL Server: khoảng thời gian luôn là tham số.
+  - @CinemaId (tùy chọn, mặc định NULL là toàn chuỗi): lọc theo Bills.CinemaId, để báo cáo theo rạp đang chọn (BUG-088).
+    Gọi với hai tham số ngày như chữ ký gốc vẫn ra số liệu toàn chuỗi.
 */
 
 CREATE OR ALTER PROCEDURE sp_top_5_best_selling_drinks
     @StartDate DATE,
-    @EndDate DATE
+    @EndDate DATE,
+    @CinemaId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -25,6 +28,7 @@ BEGIN
     JOIN Bills b ON b.Id = bd.BillId
     JOIN Drinks d ON d.Id = bd.DrinkId
     WHERE b.Status = 'finish'
+      AND (@CinemaId IS NULL OR b.CinemaId = @CinemaId)
       AND b.PaidAt >= CAST(@StartDate AS DATETIME2(0))
       AND b.PaidAt < DATEADD(DAY, 1, CAST(@EndDate AS DATETIME2(0)))
     GROUP BY d.Id, d.Name
@@ -34,7 +38,8 @@ GO
 
 CREATE OR ALTER PROCEDURE sp_top_5_best_selling_movies
     @StartDate DATE,
-    @EndDate DATE
+    @EndDate DATE,
+    @CinemaId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -49,6 +54,7 @@ BEGIN
     JOIN Showtimes s ON s.Id = t.ShowtimeId
     JOIN Movies m ON m.Id = s.MovieId
     WHERE b.Status = 'finish'
+      AND (@CinemaId IS NULL OR b.CinemaId = @CinemaId)
       AND t.CheckInStatus NOT IN ('SWAPPED', 'VOIDED')
       AND b.PaidAt >= CAST(@StartDate AS DATETIME2(0))
       AND b.PaidAt < DATEADD(DAY, 1, CAST(@EndDate AS DATETIME2(0)))
@@ -59,7 +65,8 @@ GO
 
 CREATE OR ALTER PROCEDURE sp_revenue_by_day
     @StartDate DATE,
-    @EndDate DATE
+    @EndDate DATE,
+    @CinemaId INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -75,6 +82,7 @@ BEGIN
         SELECT b.Id, CAST(b.PaidAt AS DATE) AS PaidDate
         FROM Bills b
         WHERE b.Status = 'finish'
+          AND (@CinemaId IS NULL OR b.CinemaId = @CinemaId)
           AND b.PaidAt >= CAST(@StartDate AS DATETIME2(0))
           AND b.PaidAt < DATEADD(DAY, 1, CAST(@EndDate AS DATETIME2(0)))
     ),

@@ -37,7 +37,7 @@ Lưu trong DB đúng chuỗi ở đây. Trong C# khai báo ở Domain/Constants 
 
 - [C3-01 P1 auto:enum] AgeRating (cột: Movies.AgeRating): P, K, T13, T16, T18, C
 - [C3-02 P1 auto:enum] ContentWarning: THEME, VIOLENCE, NUDITY_SEX, DRUGS, HORROR, LANGUAGE, DANGEROUS_BEHAVIOR (Thông tư 05/2023; Movies.ContentWarnings lưu danh sách cách nhau dấu phẩy)
-- [C3-03 P1 auto:enum] Genre: ACTION, ADVENTURE, ANIMATION, COMEDY, DRAMA, FAMILY, HORROR, ROMANCE, SCIFI, THRILLER, DOCUMENTARY (Movies.Genres lưu danh sách cách nhau dấu phẩy)
+- [C3-03 P1 auto:enum] Genre: ACTION, ADVENTURE, ANIMATION, COMEDY, DRAMA, FAMILY, HORROR, ROMANCE, SCIFI, THRILLER, DOCUMENTARY (Movies.Genres lưu danh sách cách nhau dấu phẩy). Đây là mã của 11 thể loại gốc nạp sẵn vào bảng MovieGenres; quản lý rạp thêm được thể loại khác (SPEC 3.15-14)
 - [C3-04 P1 auto:enum] LanguageFormat (cột: Showtimes.LanguageFormat): SUBTITLED, DUBBED, ORIGINAL (Movies.LanguageFormats lưu danh sách cách nhau dấu phẩy)
 - [C3-05 P1 auto:enum] AuditoriumFormat (cột: Auditoriums.Format): 2D, 3D, IMAX, 4DX (tên hằng C#: F2D, F3D, IMAX, F4DX)
 - [C3-06 P1 auto:enum] SeatType (cột: Seats.SeatType): STANDARD, VIP, SWEETBOX, WHEELCHAIR
@@ -75,14 +75,14 @@ Lưu trong DB đúng chuỗi ở đây. Trong C# khai báo ở Domain/Constants 
 - Cờ tính toán, không lưu DB:
   - [C3-37 P3] LOCKED_HAS_TICKETS: suất có ít nhất một ghế BOOKED hoặc HELD còn hạn.
   - [C3-38 P6] Hóa đơn "đã hoàn tất": Status finish, CheckInStatus là NONE hoặc FULLY_CHECKED_IN, FnbStatus là NONE hoặc FULFILLED.
-- [C3-39 P2 auto:enum] AuditAction: USER_LOCKED, USER_UNLOCKED, PRICING_UPDATED, VOID_BILL, ORPHAN_SEAT_OVERRIDE, SEAT_SWAPPED, HOUSE_SEAT_RELEASED, SHOWTIME_CANCELLED, WASTAGE_APPROVED, WASTAGE_REJECTED (hằng AuditAction ghi vào AuditLogs.Action; mỗi phase thêm hành động của mình theo SPEC 2.7)
+- [C3-39 P2 auto:enum] AuditAction: USER_LOCKED, USER_UNLOCKED, PRICING_UPDATED, VOID_BILL, ORPHAN_SEAT_OVERRIDE, SEAT_SWAPPED, HOUSE_SEAT_RELEASED, SHOWTIME_CANCELLED, WASTAGE_APPROVED, WASTAGE_REJECTED, VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DELETED, CUSTOMER_VIEWED, CUSTOMER_LOCKED, CUSTOMER_UNLOCKED (hằng AuditAction ghi vào AuditLogs.Action; mỗi phase thêm hành động của mình theo SPEC 2.7)
 
 ## 4. Đối tượng vé (AudienceType)
 
 | Giá trị | Ý nghĩa | Giảm mặc định | Mức tối thiểu theo luật | Bán online | Cần giấy tờ khi soát vé |
 |---|---|---|---|---|---|
 | ADULT | Người lớn | 0% | – | Có | Không |
-| U22 | Khách dưới 22 tuổi (ưu đãi của rạp) | 10% | – | Có | Có |
+| U22 | Khách dưới 22 tuổi (ưu đãi của rạp) | 10% | – | Không | Có |
 | CHILD_U13 | Trẻ em dưới 13 tuổi | 20% | 20% | Không | Có |
 | CHILD_13_15 | Trẻ em từ đủ 13 đến dưới 16 tuổi | 20% | 20% | Không | Có |
 | SENIOR | Người cao tuổi (từ đủ 60 tuổi) | 20% | 20% | Không | Có |
@@ -93,7 +93,7 @@ Lưu trong DB đúng chuỗi ở đây. Trong C# khai báo ở Domain/Constants 
 
 Căn cứ: Điều 10 Nghị định 131/2022/NĐ-CP; "trẻ em" là người dưới 16 tuổi theo Luật Trẻ em. Được tăng mức giảm nhưng không được thấp hơn cột tối thiểu.
 
-Ghi chú (19/11/2026): cột "Bán online" của U22 là "Có" nhưng trang đặt vé online chưa có chỗ chọn đối tượng vé, nên online hiện chỉ bán ADULT. Chờ người dùng chốt hướng xử lý (xem PROGRESS.md mục "Lỗi biết trước và việc còn lại").
+Ghi chú (27/11/2026, người dùng chốt): U22 chỉ bán tại quầy vì cần thu ngân xem giấy tờ; online chỉ bán ADULT. Trước đây cột "Bán online" của U22 ghi "Có" trong khi trang đặt vé online không có chỗ chọn đối tượng vé (PROGRESS.md, quyết định đã chốt).
 
 - [C4-01 P1 auto:enum-table] Các giá trị ở cột đầu bảng trên là hằng AudienceType trong Domain/Constants và là CHECK của các cột (cột: Tickets.AudienceType, AudienceDiscounts.AudienceType).
 - [C4-02 P1] DbSeeder nạp bảng AudienceDiscounts đúng các cột giảm mặc định, mức tối thiểu, bán online (PosOnly) và cần giấy tờ (RequiresDocument) của bảng trên.
@@ -154,6 +154,7 @@ Khóa nào chứa bí mật thì để chuỗi rỗng trong appsettings.json và
 - [C7-03 P2 auto:config] Uploads:Path – mặc định wwwroot/uploads.
 - [C7-04 P2 auto:config] Email:SmtpHost, Email:SmtpPort, Email:SmtpUser, Email:SmtpPassword, Email:From – để trống thì IEmailSender ghi thư vào bảng EmailOutbox và xem ở hộp thư thử (UI D2). SmtpPassword chỉ đặt qua biến môi trường Email__SmtpPassword.
 - [C7-05 P2 auto:config] Auth:OtpLength = 6, Auth:OtpValidMinutes = 5, Auth:OtpMaxAttempts = 5, Auth:NewPasswordLength = 10.
+- [C7-10 P8 auto:config] Auth:LoginMaxAttempts = 5, Auth:LoginLockMinutes = 15 – khóa tạm đăng nhập khi sai mật khẩu nhiều lần (SPEC 2.5-13).
 - [C7-06 P5 auto:config] Payment:WebhookSecret – khóa ký webhook của trang mô phỏng thanh toán.
 - [C7-07 P7 auto:config] Llm:BaseUrl, Llm:Model, Llm:ApiKey – ApiKey chỉ đặt qua biến môi trường Llm__ApiKey.
 - [C7-09 P8 auto:config] Demo:ClockOffsetMinutes – mặc định 0; chỉ có tác dụng khi Demo:EnableTools = true: đồng hồ ứng dụng (IClock) lệch đi số phút này (ví dụ -300 là lùi 5 giờ) để chạy thử và trình diễn các kịch bản cần suất đang chiếu ngoài giờ mở cửa; đặt bằng biến môi trường Demo__ClockOffsetMinutes rồi chạy lại với --reset-db để dữ liệu mẫu theo cùng đồng hồ.
@@ -213,6 +214,7 @@ Khóa nào chứa bí mật thì để chuỗi rỗng trong appsettings.json và
   - [C8-07 P4 auto:codes] SEAT_TAKEN (409), ORPHAN_SEAT, SWEETBOX_PAIR, WHEELCHAIR_CONFIRM_REQUIRED, SALES_CLOSED, SHIFT_NOT_OPEN, SHIFT_HAS_WAITING_BILLS, STOCK_INSUFFICIENT, APPROVAL_REQUIRED, PIN_INVALID, PIN_LOCKED, VOUCHER_INVALID, POINTS_INVALID
   - [C8-08 P5 auto:codes] AGE_CONFIRM_REQUIRED, SELF_CANCEL_NOT_ALLOWED, WALLET_INSUFFICIENT, PAYMENT_EXPIRED
   - [C8-09 P2 auto:codes] AUTH_REQUIRED (401), ACCESS_DENIED (403), NOT_FOUND (404), SERVER_ERROR (500) – mã chung khi chưa đăng nhập, không có quyền, không tìm thấy và lỗi máy chủ
+  - [C8-10 P8 auto:codes] MEMBER_CODE_INVALID (422) – thiếu, sai, hết hạn hoặc đang khóa mã xác nhận 6 số của khách khi trả bằng ví hoặc đổi điểm tại quầy (SPEC 3.6-32); details.memberCode là câu báo cho ô nhập
 
 ## 9. Quy ước dữ liệu và code
 
@@ -227,9 +229,9 @@ Khóa nào chứa bí mật thì để chuỗi rỗng trong appsettings.json và
 
 ## 10. Stored procedure (chữ ký đã chốt, chi tiết ở SPEC 3.12)
 
-- [C10-01 P1 auto:sp] sp_top_5_best_selling_drinks @StartDate DATE, @EndDate DATE
-- [C10-02 P1 auto:sp] sp_top_5_best_selling_movies @StartDate DATE, @EndDate DATE
-- [C10-03 P1 auto:sp] sp_revenue_by_day @StartDate DATE, @EndDate DATE
+- [C10-01 P1 auto:sp] sp_top_5_best_selling_drinks @StartDate DATE, @EndDate DATE, @CinemaId INT = NULL
+- [C10-02 P1 auto:sp] sp_top_5_best_selling_movies @StartDate DATE, @EndDate DATE, @CinemaId INT = NULL
+- [C10-03 P1 auto:sp] sp_revenue_by_day @StartDate DATE, @EndDate DATE, @CinemaId INT = NULL
 - [C10-04 P1 auto:sp] sp_box_office_settlement @MovieId INT, @WeekNumber INT, @CinemaId INT = NULL
 
 ## 11. Tài khoản mẫu
@@ -396,3 +398,17 @@ Lớp chính:
 - Domain/Rules (unit test Phase8RulesTests): `DemoScreenRules` (WindowOrigin, SwitchRolePath, Slots, PickContest, PickEntry, TicketUsable, ReadyNow).
 - Services: `DemoCenterService` (Build, Scenario, Options, UsableTicket, PrepareTicket dùng OnlineBookingService và SeatSuggestService); test tích hợp Phase8ServiceTests, HTTP Phase8WebTests, Phase8ClockTests.
 - Giao diện: `Views/Demo/MultiScreen.cshtml`, `Views/Demo/Stage.cshtml`, JS `pages/demo-center.js`; `_DemoBar` có nút mở trung tâm demo.
+
+Sửa lỗi sau rà soát 27/11/2026 (BUG-085 → BUG-088):
+- Route mới: CustomerOnly GET `/account/pay-code` (mã 6 số dùng ví và điểm tại quầy, `{ code, secondsLeft }`). POST `/pos/apply-points` nhận thêm `memberCode`; POST `/pos/checkout` nhận thêm `memberCode` khi method là WALLET.
+- Tên mới: cấu hình C7-10 `Auth:LoginMaxAttempts`, `Auth:LoginLockMinutes`; mã lỗi C8-10 `MEMBER_CODE_INVALID`; tham số `@CinemaId INT = NULL` của ba thủ tục thống kê (C10-01..03). Không thêm bảng, cột hay sự kiện SignalR.
+- Lớp: Domain/Rules `LoginThrottleRules`, `MemberPayCodeRules` (unit test Phase2RulesTests); Services `LoginThrottleService` (singleton, IMemoryCache), `MemberPayCodeService` (tĩnh); `OnlineBookingService.RecordAndRefundUnprocessable`.
+
+Chức năng bổ sung 27/11/2026 (SPEC 3.15, UI A11–A13):
+- ManagerOnly: `/admin/vouchers` (GET danh sách, GET/POST `create`, GET `{id}`, GET/POST `{id}/edit`, POST `{id}/set-active`, GET `{id}/delete-check`, POST `{id}/delete`); `/admin/customers` (GET danh sách, GET `{id}`, POST `{id}/set-active` nhận `active`, `reason`); `/admin/audit-log` (GET danh sách, GET `export`); GET `/admin/reports/export?tab=cinemas`.
+- CustomerOnly: GET `/tickets/{billCode}/calendar.ics`; POST `/movies/{id}/remind` (bật hoặc tắt nhắc phim, trả `{ reminded }`).
+- Tên mới: AuditAction VOUCHER_CREATED, VOUCHER_UPDATED, VOUCHER_DELETED, CUSTOMER_VIEWED, CUSTOMER_LOCKED, CUSTOMER_UNLOCKED (C3-39); bảng MovieReminders (SPEC S6-36, file Database/03_movie_reminders.sql). Không thêm mã lỗi, cấu hình hay sự kiện SignalR.
+
+Thể loại phim, bổ sung 29/11/2026 cho Lab 4 (SPEC 3.15-14..16, UI A14):
+- EmployeeOrManager: GET `/admin/genres`, GET `/admin/genres/{id}`; GET `/admin/movies` nhận thêm `genre` (mã thể loại). ManagerOnly: GET/POST `/admin/genres/create`, GET/POST `/admin/genres/{id}/edit`, GET `/admin/genres/{id}/delete-check`, POST `/admin/genres/{id}/delete`, POST `/admin/genres/{id}/set-active`.
+- Tên mới: bảng MovieGenres (SPEC S6-37, file Database/04_movie_genres.sql), lớp MovieGenre, MovieGenreDAL, MovieGenreService, MovieGenreLabels; quy tắc thuần GenreRules, DeleteRules.Genre. Lớp thực thể tên MovieGenre vì tên Genre đã là hằng mã thể loại (C3-03). Không thêm mã lỗi, cấu hình hay sự kiện SignalR.

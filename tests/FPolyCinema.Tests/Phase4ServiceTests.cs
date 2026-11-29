@@ -337,9 +337,19 @@ public class Phase4ServiceTests : IClassFixture<Phase4DatabaseFixture>
         await bills.UpdateQuantity(ctx, drink.Id, "incr");
         var khach = UserDAL.GetByEmail("khach@fpolycinema.vn")!;
         await bills.LookupMember(ctx, khach.MemberCode);
-        var bad = await Throws<BusinessRuleException>(() => bills.ApplyPoints(ctx, khach.LoyaltyPoints + 1));
+        // BUG-087: đổi điểm tại quầy cần mã 6 số trên trang Tài khoản của khách, không chỉ tra cứu thành viên
+        string code = MemberPayCodeService.CurrentFor(khach, _clock.Now).Code;
+        string wrongCode = ((int.Parse(code) + 1) % 1_000_000).ToString("D6");
+        Assert.Equal(ErrorCodes.MemberCodeInvalid, (await Throws<BusinessRuleException>(() => bills.ApplyPoints(ctx, 10))).Code);
+        Assert.Equal(ErrorCodes.MemberCodeInvalid, (await Throws<BusinessRuleException>(() => bills.ApplyPoints(ctx, 10, wrongCode))).Code);
+        var bad = await Throws<BusinessRuleException>(() => bills.ApplyPoints(ctx, khach.LoyaltyPoints + 1, code));
         Assert.Equal(ErrorCodes.PointsInvalid, bad.Code);
-        var cart = await bills.ApplyPoints(ctx, 10);
+        var cart = await bills.ApplyPoints(ctx, 10, code);
+        Assert.Equal(10_000, cart.PointsDiscount);
+        // Đổi sang thành viên khác thì bỏ số điểm đã đổi của người trước
+        Assert.Equal(0, (await bills.LookupMember(ctx, UserDAL.GetByEmail("khach2@fpolycinema.vn")!.MemberCode)).PointsDiscount);
+        await bills.LookupMember(ctx, khach.MemberCode);
+        cart = await bills.ApplyPoints(ctx, 10, code);
         Assert.Equal(10_000, cart.PointsDiscount);
         var voucher = await Throws<BusinessRuleException>(() => bills.ApplyVoucher(ctx, "KHONG-CO-MA"));
         Assert.Equal(ErrorCodes.VoucherInvalid, voucher.Code);

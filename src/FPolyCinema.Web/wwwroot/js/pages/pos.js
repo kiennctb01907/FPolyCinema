@@ -344,7 +344,17 @@
   });
   $('[data-points-form]').addEventListener('submit', async (e) => {
     e.preventDefault();
-    try { await call('/pos/apply-points', { points: Number($('#pos-points').value || 0) }, { form: e.target, button: e.submitter }); } catch { /* đã báo */ }
+    // BUG-087: đổi điểm (lớn hơn 0) cần mã 6 số của khách. Lỗi mã: toast nêu lý do và tô đỏ ô mã; không chèn dòng lỗi vào giữa
+    // input-group (dòng chèn vào hàng flex đẩy nút "Đổi điểm" xuống dưới, như BUG-074).
+    const codeInput = $('#pos-points-code');
+    const markCode = (bad) => { codeInput.classList.toggle('is-invalid', bad); if (bad) codeInput.setAttribute('aria-invalid', 'true'); else codeInput.removeAttribute('aria-invalid'); };
+    markCode(false);
+    try {
+      await call('/pos/apply-points', { points: Number($('#pos-points').value || 0), memberCode: codeInput.value.trim() }, { button: e.submitter });
+      codeInput.value = '';
+    } catch (err) {
+      if (err && err.code === 'MEMBER_CODE_INVALID') { markCode(true); codeInput.focus(); }
+    }
   });
   $('[data-scan-form]').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -414,20 +424,36 @@
   }
   $('[data-qr-confirm]').addEventListener('click', (e) => checkout('VIETQR_SIM', null, e.currentTarget, qrModal));
 
-  async function payWallet(button) {
-    const ok = await ui.confirm({ title: 'Thanh toán bằng ví thành viên', message: 'Trừ ' + money(cart.total || 0) + ' từ ví của thành viên?', confirmText: 'Trừ ví và thanh toán' });
-    if (ok) await checkout('WALLET', null, button, null);
+  // BUG-087: trả bằng ví cần mã 6 số khách đọc từ trang Tài khoản
+  const walletModal = $('#pay-wallet'), walletForm = $('[data-wallet-form]');
+  function payWallet() {
+    $('[data-wallet-total]').textContent = money(cart.total || 0);
+    $('[data-wallet-balance]').textContent = cart.member ? `Số dư ví của ${cart.member.fullName || 'thành viên'}: ${money(cart.member.walletBalance || 0)}` : '';
+    $('#pay-wallet-code').value = '';
+    ui.clearFieldErrors(walletForm);
+    bootstrap.Modal.getOrCreateInstance(walletModal).show();
+    setTimeout(() => $('#pay-wallet-code').focus(), 300);
   }
+  walletForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    ui.clearFieldErrors(walletForm);
+    const memberCode = $('#pay-wallet-code').value.trim();
+    if (!/^\d{3}\s?\d{3}$/.test(memberCode)) { ui.showFieldErrors(walletForm, { memberCode: 'Bạn nhập mã 6 số đang hiện ở trang Tài khoản của khách.' }); return; }
+    await checkout('WALLET', null, $('[data-wallet-confirm]'), walletModal, memberCode, walletForm);
+  });
 
-  async function checkout(method, cashReceived, button, modal) {
+  async function checkout(method, cashReceived, button, modal, memberCode, form) {
     try {
-      const r = await ui.api('/pos/checkout', { method: 'POST', body: { method, cashReceived }, button });
+      const r = await ui.api('/pos/checkout', { method: 'POST', body: { method, cashReceived, memberCode }, button, silent: method === 'WALLET' });
       if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide();
       ui.toast.success(method === 'CASH' && r.change > 0 ? `Đã thanh toán ${r.code}. Tiền thối ${money(r.change)}.` : `Đã thanh toán ${r.code}.`);
       window.open(r.printUrl + '&auto=1', '_blank', 'noopener');
       renderCart({});
       await reloadAll();
     } catch (e) {
+      // Ví: lỗi mã của khách hiện ngay dưới ô nhập trong hộp thoại, lỗi khác báo bằng toast như các phương thức còn lại
+      if (method === 'WALLET' && e.code === 'MEMBER_CODE_INVALID' && form) { ui.showFieldErrors(form, e.details || { memberCode: e.message }); return; }
+      if (method === 'WALLET' && e.code !== 'NETWORK') ui.toast.error(e.message);
       if (e.code === 'PAYMENT_EXPIRED' || e.code === 'SEAT_TAKEN') { if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); await reloadAll(); }
       if (e.code === 'VALIDATION_FAILED' && e.details && e.details.cashReceived) ui.showFieldErrors($('[data-cash-form]'), e.details);
     }

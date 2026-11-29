@@ -21,7 +21,15 @@ else if (CheckInRules.IsCompleted(b.Status, b.CheckInStatus, b.FnbStatus) && b.C
     @* Hóa đơn "đã hoàn tất" (CONTRACTS C3-38) *@
     <div class="alert-ui tone-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i>Đơn đã hoàn tất: mọi vé đã vào cửa@(b.FnbStatus == FnbStatus.Fulfilled ? " và bắp nước đã giao" : null). Chúc bạn xem phim vui vẻ!</div>
 }
-<div class="row g-4" data-ticket-live data-bill-id="@b.Id" data-code="@b.Code">
+@if (!cancelled && b.Status == BillStatus.Finish && info != null)
+{
+    @* SPEC 3.15-10, UI C4-07: thêm vào lịch (.ics) và in hoặc lưu PDF *@
+    <div class="d-flex flex-wrap gap-2 mb-3 no-print">
+        <a class="btn btn-secondary" href="/tickets/@b.Code/calendar.ics" download><i class="bi bi-calendar-plus" aria-hidden="true"></i>Thêm vào lịch</a>
+        <button type="button" class="btn btn-secondary" data-print-ticket><i class="bi bi-printer" aria-hidden="true"></i>In hoặc lưu PDF</button>
+    </div>
+}
+<div class="row g-4 ticket-print-area" data-ticket-live data-bill-id="@b.Id" data-code="@b.Code">
     <div class="col-12 col-lg-7">
         @if (info != null)
         {

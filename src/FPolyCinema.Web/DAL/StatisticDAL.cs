@@ -5,14 +5,14 @@ namespace FPolyCinema.Web.DAL;
 
 /// <summary>
 /// Thống kê theo slide bài 6: gọi 4 stored procedure bằng EXEC (CONTRACTS mục 10, SPEC 3.12).
-/// Khoảng ngày [startDate, endDate] gồm cả hai đầu, tính theo Bills.PaidAt.
+/// Khoảng ngày [startDate, endDate] gồm cả hai đầu, tính theo Bills.PaidAt; cinemaId = null là toàn chuỗi (BUG-088).
 /// </summary>
 public static partial class StatisticDAL
 {
-    public static List<TopDrinkStat> TopBestSellingDrinks(DateTime startDate, DateTime endDate)
+    public static List<TopDrinkStat> TopBestSellingDrinks(DateTime startDate, DateTime endDate, int? cinemaId = null)
     {
-        const string sql = "EXEC sp_top_5_best_selling_drinks @StartDate = @1, @EndDate = @2";
-        var table = DBUtil.QueryDataTable(sql, new List<object> { DateOnly.FromDateTime(startDate), DateOnly.FromDateTime(endDate) });
+        const string sql = "EXEC sp_top_5_best_selling_drinks @StartDate = @1, @EndDate = @2, @CinemaId = @3";
+        var table = DBUtil.QueryDataTable(sql, new List<object> { DateOnly.FromDateTime(startDate), DateOnly.FromDateTime(endDate), DBUtil.Value(cinemaId) });
         return table.Rows.Cast<DataRow>().Select(r => new TopDrinkStat
         {
             DrinkId = r.GetInt("DrinkId"),
@@ -22,10 +22,10 @@ public static partial class StatisticDAL
         }).ToList();
     }
 
-    public static List<TopMovieStat> TopBestSellingMovies(DateTime startDate, DateTime endDate)
+    public static List<TopMovieStat> TopBestSellingMovies(DateTime startDate, DateTime endDate, int? cinemaId = null)
     {
-        const string sql = "EXEC sp_top_5_best_selling_movies @StartDate = @1, @EndDate = @2";
-        var table = DBUtil.QueryDataTable(sql, new List<object> { DateOnly.FromDateTime(startDate), DateOnly.FromDateTime(endDate) });
+        const string sql = "EXEC sp_top_5_best_selling_movies @StartDate = @1, @EndDate = @2, @CinemaId = @3";
+        var table = DBUtil.QueryDataTable(sql, new List<object> { DateOnly.FromDateTime(startDate), DateOnly.FromDateTime(endDate), DBUtil.Value(cinemaId) });
         return table.Rows.Cast<DataRow>().Select(r => new TopMovieStat
         {
             MovieId = r.GetInt("MovieId"),
@@ -35,10 +35,10 @@ public static partial class StatisticDAL
         }).ToList();
     }
 
-    public static List<RevenueByDayStat> RevenueByDay(DateTime startDate, DateTime endDate)
+    public static List<RevenueByDayStat> RevenueByDay(DateTime startDate, DateTime endDate, int? cinemaId = null)
     {
-        const string sql = "EXEC sp_revenue_by_day @StartDate = @1, @EndDate = @2";
-        var table = DBUtil.QueryDataTable(sql, new List<object> { DateOnly.FromDateTime(startDate), DateOnly.FromDateTime(endDate) });
+        const string sql = "EXEC sp_revenue_by_day @StartDate = @1, @EndDate = @2, @CinemaId = @3";
+        var table = DBUtil.QueryDataTable(sql, new List<object> { DateOnly.FromDateTime(startDate), DateOnly.FromDateTime(endDate), DBUtil.Value(cinemaId) });
         return table.Rows.Cast<DataRow>().Select(r => new RevenueByDayStat
         {
             RevenueDate = r.GetDateTime("RevenueDate"),

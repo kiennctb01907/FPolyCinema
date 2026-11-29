@@ -18,12 +18,14 @@ namespace FPolyCinema.Web.Controllers;
 public class MoviesController : AppControllerBase
 {
     private readonly MovieService _service;
+    private readonly MovieGenreService _genres;
     private readonly CinemaContextService _cinemas;
     private readonly IClock _clock;
 
-    public MoviesController(MovieService service, CinemaContextService cinemas, IClock clock)
+    public MoviesController(MovieService service, MovieGenreService genres, CinemaContextService cinemas, IClock clock)
     {
         _service = service;
+        _genres = genres;
         _cinemas = cinemas;
         _clock = clock;
     }
@@ -31,12 +33,15 @@ public class MoviesController : AppControllerBase
     private bool CanManage => User.IsInRole(Roles.Manager);
 
     [HttpGet("")]
-    public IActionResult Index(string? q, string? status, string? rating, int? page)
+    public IActionResult Index(string? q, string? status, string? rating, string? genre, int? page)
     {
+        var genres = _genres.All();
+        var genreCode = genres.Any(g => g.Code == genre) ? genre : null;
         var vm = new MovieListVm
         {
             Query = q, Status = status, Rating = AgeRating.All.Contains(rating) ? rating : null, CanManage = CanManage,
-            Result = _service.Search(q, ParseStatus(status), rating, Paging.ClampPage(page), Paging.DefaultPageSize),
+            Genre = genreCode, Genres = genres,
+            Result = _service.Search(q, ParseStatus(status), rating, Paging.ClampPage(page), Paging.DefaultPageSize, genreCode),
         };
         return IsPartialRequest ? PartialView("_Table", vm) : View(vm);
     }
@@ -124,6 +129,8 @@ public class MoviesController : AppControllerBase
 
     private IActionResult FormView(MovieFormVm vm)
     {
+        // Thể loại đã ngưng chỉ hiện khi phim (bản đã lưu) đang gắn
+        vm.GenreOptions = _genres.Options(_service.GenreCodes(vm.Id));
         vm.Distributors = _service.DistributorOptions(vm.DistributorId);
         vm.Cinemas = _cinemas.Cinemas.ToList();
         return View("Form", vm);

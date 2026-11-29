@@ -10,15 +10,15 @@ namespace FPolyCinema.Web.DAL;
 /// <summary>Các hàm thêm của MovieDAL cho Phase 3: danh sách lọc theo trạng thái và nhãn tuổi, quy tắc xóa (SPEC 3.14).</summary>
 public static partial class MovieDAL
 {
-    public static List<MovieRow> Search(string? query, bool? active, string? ageRating, int offset, int limit, out int total)
+    public static List<MovieRow> Search(string? query, bool? active, string? ageRating, int offset, int limit, out int total, string? genre = null)
     {
-        var ps = new List<object> { DBUtil.Value(DalText.LikeContains(query)), DBUtil.Value(active), DBUtil.Value(ageRating) };
-        const string countSql = "SELECT COUNT(*) FROM Movies m WHERE (@1 IS NULL OR m.Title LIKE @1 ESCAPE '!' OR m.OriginalTitle LIKE @1 ESCAPE '!') AND (@2 IS NULL OR m.Active = @2) AND (@3 IS NULL OR m.AgeRating = @3)";
+        var ps = new List<object> { DBUtil.Value(DalText.LikeContains(query)), DBUtil.Value(active), DBUtil.Value(ageRating), DBUtil.Value(genre) };
+        const string countSql = "SELECT COUNT(*) FROM Movies m WHERE (@1 IS NULL OR m.Title LIKE @1 ESCAPE '!' OR m.OriginalTitle LIKE @1 ESCAPE '!') AND (@2 IS NULL OR m.Active = @2) AND (@3 IS NULL OR m.AgeRating = @3) AND (@4 IS NULL OR CHARINDEX(',' + @4 + ',', ',' + m.Genres + ',') > 0)";
         total = Convert.ToInt32(DBUtil.ExecuteScalar(countSql, ps));
         const string sql = "SELECT m.Id, m.Title, m.OriginalTitle, m.Genres, m.DurationMinutes, m.AgeRating, m.ClassificationLicenseNo, m.ContentWarnings, m.IsVietnameseFilm, m.LanguageFormats, m.ReleaseDate, m.DistributorId, m.MinimumTicketPrice, m.IsBlockbuster, m.PosterUrl, m.TrailerUrl, m.Description, m.AiDemandScore, m.Active, m.CreatedAt, d.Name AS DistributorName, (SELECT COUNT(*) FROM Showtimes s WHERE s.MovieId = m.Id) AS ShowtimeCount" +
                            " FROM Movies m LEFT JOIN Distributors d ON d.Id = m.DistributorId" +
-                           " WHERE (@1 IS NULL OR m.Title LIKE @1 ESCAPE '!' OR m.OriginalTitle LIKE @1 ESCAPE '!') AND (@2 IS NULL OR m.Active = @2) AND (@3 IS NULL OR m.AgeRating = @3)" +
-                           " ORDER BY m.Active DESC, m.ReleaseDate DESC, m.Title, m.Id OFFSET @4 ROWS FETCH NEXT @5 ROWS ONLY";
+                           " WHERE (@1 IS NULL OR m.Title LIKE @1 ESCAPE '!' OR m.OriginalTitle LIKE @1 ESCAPE '!') AND (@2 IS NULL OR m.Active = @2) AND (@3 IS NULL OR m.AgeRating = @3) AND (@4 IS NULL OR CHARINDEX(',' + @4 + ',', ',' + m.Genres + ',') > 0)" +
+                           " ORDER BY m.Active DESC, m.ReleaseDate DESC, m.Title, m.Id OFFSET @5 ROWS FETCH NEXT @6 ROWS ONLY";
         var table = DBUtil.QueryDataTable(sql, new List<object>(ps) { offset, limit });
         return table.Rows.Cast<DataRow>().Select(r => new MovieRow(FromDataRow(r), r.GetStringN("DistributorName"), r.GetInt("ShowtimeCount"))).ToList();
     }

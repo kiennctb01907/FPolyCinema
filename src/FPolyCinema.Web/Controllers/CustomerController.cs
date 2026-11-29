@@ -39,12 +39,22 @@ public class CustomerController : AppControllerBase
 
     /// <summary>Chi tiết phim C2: thông tin, nhãn tuổi kèm câu giải thích, cảnh báo nội dung, lịch chiếu 7 ngày lọc theo định dạng và ngôn ngữ.</summary>
     [HttpGet("/movies/{id:int}")]
-    public IActionResult Movie(int id, DateTime? date, string? format, string? lang, int? cinemaId)
+    public IActionResult Movie(int id, DateTime? date, string? format, string? lang, int? cinemaId, [FromServices] MovieReminderService reminders)
     {
         var vm = _catalog.MovieDetail(id, date, format, lang, CinemaFilter(cinemaId));
         if (vm == null) return NotFoundPage("Không tìm thấy phim.");
+        // SPEC 3.15-11: phim sắp chiếu chưa có suất mở bán thì có nút "Nhắc tôi"
+        vm.ComingSoon = _catalog.Movies().Soon.Any(m => m.Id == id);
+        vm.LoggedIn = User.Identity?.IsAuthenticated == true;
+        vm.IsCustomer = CurrentRole == Roles.Customer;
+        vm.Reminded = vm.ComingSoon && vm.IsCustomer && reminders.IsReminded(CurrentUserId, id);
         return IsPartialRequest ? PartialView("_Schedule", vm.Groups) : View(vm);
     }
+
+    /// <summary>Bật hoặc tắt nhắc khi phim sắp chiếu mở bán (SPEC 3.15-11), chỉ khách hàng.</summary>
+    [Authorize(Policy = Policies.CustomerOnly)]
+    [HttpPost("/movies/{id:int}/remind")]
+    public IActionResult Remind(int id, [FromServices] MovieReminderService reminders) => ApiOk(new { reminded = reminders.Toggle(CurrentUserId, id) });
 
     /// <summary>Bộ lọc rạp: 0 là tất cả rạp, không gửi thì dùng rạp đang chọn ở đầu trang.</summary>
     private int? CinemaFilter(int? cinemaId) => cinemaId == 0 ? null : cinemaId ?? _cinema.CurrentCinemaId;
@@ -297,6 +307,21 @@ public class TicketsController : AppControllerBase
                 .Select(g => (StatusDisplay.Of(StatusDisplay.Payment, g.Key).Label, g.Sum(p => p.Amount))).ToList(),
             Now = _clock.Now, ImHereWindowMinutes = _rules.ImHereWindowMinutesBeforeStart,
         });
+    }
+
+    /// <summary>Tệp iCalendar để "Thêm vào lịch" (SPEC 3.15-10): giờ chiếu, rạp và địa chỉ, phòng, ghế; chỉ đơn đã thanh toán của chính khách.</summary>
+    [HttpGet("/tickets/{billCode}/calendar.ics")]
+    public IActionResult Calendar(string billCode)
+    {
+        var bill = OnlineBookingService.OwnBill(CurrentUserId, billCode);
+        if (bill == null || bill.Status != BillStatus.Finish || bill.ShowtimeId is not int sid) return NotFoundPage("Không tìm thấy vé.");
+        var info = SeatMapService.Info(sid)!;
+        var cinema = FPolyCinema.Web.DAL.CinemaDAL.GetById(bill.CinemaId);
+        var seats = string.Join(", ", FPolyCinema.Web.DAL.TicketDAL.RowsByBill(bill.Id).Where(t => t.CheckInStatus is TicketCheckInStatus.NotCheckedIn or TicketCheckInStatus.CheckedIn).Select(t => t.SeatLabel));
+        var ics = ICalendarBuilder.Build(new CalendarEvent($"{bill.Code}@fpolycinema.vn", info.Showtime.StartTime, info.Showtime.EndTime, $"{info.Movie.Title} – FPoly Cinema",
+            $"{cinema?.Name}, {cinema?.Address}", $"Đơn {bill.Code}. {info.Auditorium.Name}, ghế {seats}. Mở vé điện tử để lấy mã QR vào cửa. Quảng cáo khoảng {_rules.AdsMinutes} phút trước phim.",
+            $"{Request.Scheme}://{Request.Host}/tickets/{bill.Code}", _clock.Now));
+        return File(System.Text.Encoding.UTF8.GetBytes(ics), "text/calendar; charset=utf-8", $"ve-{bill.Code}.ics");
     }
 
     /// <summary>Tự hủy vé: hoàn 100% vào ví.</summary>

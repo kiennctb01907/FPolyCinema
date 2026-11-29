@@ -71,6 +71,11 @@ public class MovieDetailVm
     public List<string> Warnings { get; set; } = new();
     public ScheduleFilterVm Filter { get; set; } = new();
     public List<ScheduleGroupVm> Groups { get; set; } = new();
+    /// <summary>Phim sắp chiếu chưa có suất mở bán: hiện nút "Nhắc tôi" (SPEC 3.15-11).</summary>
+    public bool ComingSoon { get; set; }
+    public bool Reminded { get; set; }
+    public bool IsCustomer { get; set; }
+    public bool LoggedIn { get; set; }
 }
 
 /// <summary>Trang lịch chiếu (mọi phim, lọc theo rạp, ngày, định dạng, ngôn ngữ).</summary>
@@ -177,6 +182,8 @@ public class AccountVm
     public string Tab { get; set; } = "tickets";
     public TierProgress Progress { get; set; } = null!;
     public string MemberQr { get; set; } = string.Empty;
+    /// <summary>Mã xác nhận 6 số cho thu ngân khi trả bằng ví hoặc đổi điểm tại quầy và số giây tới lúc đổi mã (BUG-087).</summary>
+    public (string Code, int SecondsLeft) PayCode { get; set; }
     public List<CustomerBillRow> Upcoming { get; set; } = new();
     public List<CustomerBillRow> Past { get; set; } = new();
     public List<WalletTransaction> Wallet { get; set; } = new();

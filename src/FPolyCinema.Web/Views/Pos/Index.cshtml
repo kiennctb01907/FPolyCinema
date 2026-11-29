@@ -163,9 +163,12 @@
                     <input id="pos-voucher" name="code" class="form-control" placeholder="Mã voucher" />
                     <button type="submit" class="btn btn-secondary">Áp dụng</button>
                 </form>
+                @* BUG-087: đổi điểm cần mã 6 số khách đọc từ trang Tài khoản *@
                 <form class="input-group" data-points-form autocomplete="off" novalidate hidden>
                     <label class="visually-hidden" for="pos-points">Số điểm đổi</label>
-                    <input id="pos-points" name="points" type="number" min="0" step="1" class="form-control" placeholder="Số điểm đổi" />
+                    <input id="pos-points" name="points" type="number" min="0" step="1" class="form-control" placeholder="Số điểm" />
+                    <label class="visually-hidden" for="pos-points-code">Mã xác nhận 6 số của khách</label>
+                    <input id="pos-points-code" name="memberCode" class="form-control" inputmode="numeric" maxlength="7" placeholder="Mã khách" title="Mã 6 số ở trang Tài khoản của khách" />
                     <button type="submit" class="btn btn-secondary">Đổi điểm</button>
                 </form>
                 <p class="form-text mb-0" data-points-hint></p>

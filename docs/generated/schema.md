@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu (sinh từ Database/*.sql)
 
-35 bảng, 4 stored procedure.
+37 bảng, 4 stored procedure.
 
 ## Users
 
@@ -508,6 +508,28 @@ Ràng buộc nhiều cột: UNIQUE(CinemaId, TerminalCode); Index (CinemaId, Ter
 | Version | NVARCHAR(100) | Không |  |  | UNIQUE |
 | AppliedAt | DATETIME2(0) | Không |  |  |  |
 
+## MovieReminders
+
+| Cột | Kiểu | NULL | Khóa | Tham chiếu | Ràng buộc khác |
+|---|---|---|---|---|---|
+| Id | INT | Không | PK |  | IDENTITY |
+| UserId | INT | Không | FK | Users.Id |  |
+| MovieId | INT | Không | FK | Movies.Id |  |
+| CreatedAt | DATETIME2(0) | Không |  |  |  |
+| NotifiedAt | DATETIME2(0) | Có |  |  |  |
+
+Ràng buộc nhiều cột: UNIQUE(UserId, MovieId); Index (MovieId)
+
+## MovieGenres
+
+| Cột | Kiểu | NULL | Khóa | Tham chiếu | Ràng buộc khác |
+|---|---|---|---|---|---|
+| Id | INT | Không | PK |  | IDENTITY |
+| Code | VARCHAR(30) | Không |  |  | UNIQUE |
+| Name | NVARCHAR(100) | Không |  |  | UNIQUE |
+| Description | NVARCHAR(300) | Có |  |  |  |
+| Active | BIT | Không |  |  | DEFAULT 1 |
+
 ## Quan hệ khóa ngoại (dùng cho ERD)
 
 | Bảng con | Cột | Bảng cha | Bản số |
@@ -572,10 +594,12 @@ Ràng buộc nhiều cột: UNIQUE(CinemaId, TerminalCode); Index (CinemaId, Ter
 | SupervisorApprovals | DecidedBy | Users | Users 0..1 – 0..n SupervisorApprovals |
 | Notifications | UserId | Users | Users 1 – 0..n Notifications |
 | AuditLogs | UserId | Users | Users 0..1 – 0..n AuditLogs |
+| MovieReminders | UserId | Users | Users 1 – 0..n MovieReminders |
+| MovieReminders | MovieId | Movies | Movies 1 – 0..n MovieReminders |
 
 ## Stored procedure
 
-- sp_top_5_best_selling_drinks(@StartDate, @EndDate) – src/FPolyCinema.Web/Database/02_procedures.sql
-- sp_top_5_best_selling_movies(@StartDate, @EndDate) – src/FPolyCinema.Web/Database/02_procedures.sql
-- sp_revenue_by_day(@StartDate, @EndDate) – src/FPolyCinema.Web/Database/02_procedures.sql
+- sp_top_5_best_selling_drinks(@StartDate, @EndDate, @CinemaId) – src/FPolyCinema.Web/Database/02_procedures.sql
+- sp_top_5_best_selling_movies(@StartDate, @EndDate, @CinemaId) – src/FPolyCinema.Web/Database/02_procedures.sql
+- sp_revenue_by_day(@StartDate, @EndDate, @CinemaId) – src/FPolyCinema.Web/Database/02_procedures.sql
 - sp_box_office_settlement(@MovieId, @WeekNumber, @CinemaId) – src/FPolyCinema.Web/Database/02_procedures.sql

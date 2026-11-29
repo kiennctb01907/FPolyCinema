@@ -18,7 +18,7 @@
     var header = new PageHeaderVm
     {
         Title = "Thống kê",
-        Description = $"Từ {Fmt.Date(Model.Range.From)} đến {Fmt.Date(Model.Range.To)} · {(Model.Tab is FPolyCinema.Web.Controllers.StatisticsController.TabOccupancy or FPolyCinema.Web.Controllers.StatisticsController.TabShifts or FPolyCinema.Web.Controllers.StatisticsController.TabWastage ? Model.ScopeName : "toàn chuỗi")}. Chỉ tính hóa đơn đã thanh toán; ngày theo thời điểm thanh toán.",
+        Description = $"Từ {Fmt.Date(Model.Range.From)} đến {Fmt.Date(Model.Range.To)} · {(Model.Tab == FPolyCinema.Web.Controllers.StatisticsController.TabVietnamese ? "từng rạp và toàn chuỗi" : Model.ScopeName.ToLowerInvariant() == "toàn chuỗi" ? "toàn chuỗi" : Model.ScopeName)}. Chỉ tính hóa đơn đã thanh toán; ngày theo thời điểm thanh toán.",
         Crumbs = crumbs,
         Actions = @<a class="btn btn-secondary" href="@exportUrl"><i class="bi bi-filetype-csv" aria-hidden="true"></i>Xuất CSV</a>,
     };
@@ -73,6 +73,36 @@
             <div class="col-12 col-xl-6"><partial name="_Chart" model="Model.Charts[1]" /></div>
             <div class="col-12 col-xl-6"><partial name="_Chart" model="Model.Charts[2]" /></div>
         </section>
+        @if (r.ByCinema is { Count: > 0 } byCinema)
+        {
+            var all = byCinema.Sum(x => x.Total);
+            @* SPEC 3.15-13, UI A6-02: doanh thu theo rạp khi xem toàn chuỗi *@
+            <section class="card-ui card-ui-body mt-4" aria-labelledby="by-cinema">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <h2 class="h6 mb-0" id="by-cinema">Doanh thu theo rạp</h2>
+                    <a class="btn btn-ghost btn-sm" href="/admin/reports/export?tab=cinemas&from=@Model.Range.From.ToString("yyyy-MM-dd")&to=@Model.Range.To.ToString("yyyy-MM-dd")"><i class="bi bi-filetype-csv" aria-hidden="true"></i>Xuất CSV</a>
+                </div>
+                <div class="table-wrap mt-2">
+                    <table class="data-table">
+                        <caption class="visually-hidden">Doanh thu theo rạp</caption>
+                        <thead><tr><th scope="col">Rạp</th><th scope="col" class="num">Số hóa đơn</th><th scope="col" class="num">Doanh thu vé</th><th scope="col" class="num">Doanh thu bắp nước</th><th scope="col" class="num">Tổng doanh thu</th><th scope="col" class="num">Tỷ trọng</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in byCinema)
+                            {
+                                <tr>
+                                    <td>@c.CinemaName</td>
+                                    <td class="num" data-label="Số hóa đơn">@Fmt.Number(c.Bills)</td>
+                                    <td class="num money" data-label="Doanh thu vé">@Fmt.Money(c.TicketRevenue)</td>
+                                    <td class="num money" data-label="Doanh thu bắp nước">@Fmt.Money(c.FnbRevenue)</td>
+                                    <td class="num money" data-label="Tổng doanh thu"><strong>@Fmt.Money(c.Total)</strong></td>
+                                    <td class="num" data-label="Tỷ trọng">@StatisticsService.Percent(c.Total, all).ToString("0.#", Fmt.Vi)%</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
         <section class="card-ui card-ui-body mt-4">
             <h2 class="h6">Doanh thu theo ngày</h2>
             <div class="table-wrap">

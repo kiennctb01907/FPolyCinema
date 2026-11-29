@@ -37,7 +37,7 @@ public class ConventionTests
     public void Naming_PluralPascalCaseTablesColumnsAndIdKeys()
     {
         var tables = Schema("SELECT name FROM sys.tables WHERE is_ms_shipped = 0").Rows.Cast<DataRow>().Select(r => (string)r[0]).ToList();
-        Assert.Equal(35, tables.Count);
+        Assert.Equal(37, tables.Count); // 35 bảng gốc + MovieReminders (S6-36) + MovieGenres (S6-37)
         // Bảng số nhiều PascalCase (EmailOutbox là tên spec đặt cho hộp thư)
         Assert.All(tables, t => Assert.Matches("^[A-Z][a-z]+([A-Z][a-z]+)*$", t));
         Assert.All(tables.Where(t => t != "EmailOutbox"), t => Assert.EndsWith("s", t));

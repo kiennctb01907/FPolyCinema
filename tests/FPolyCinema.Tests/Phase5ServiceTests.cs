@@ -251,6 +251,47 @@ public class Phase5ServiceTests : IClassFixture<Phase5DatabaseFixture>
         Assert.Contains(_hub.Sent, s => s.Group == $"bill_{bill.Id}" && s.Method == RealtimeEvents.PaymentStatusChanged);
     }
 
+    /// <summary>
+    /// BUG-085: webhook báo thành công nhưng không chốt được vé (ở đây số tiền thiếu so với hóa đơn). Trước đây chỉ trả 4xx, không ghi khoản thu, không hoàn tiền.
+    /// Nay: trả 200, ghi khoản thu và khoản hoàn cùng số tiền, yêu cầu PENDING chuyển FAILED, đơn vẫn chờ thanh toán, khách nhận thông báo và PAYMENT_STATUS_CHANGED;
+    /// gửi lại cùng mã giao dịch không ghi thêm; khách thanh toán lại đủ tiền thì xuất vé.
+    /// </summary>
+    [Fact]
+    public async Task Online_SuccessWebhook_Unprocessable_RecordsAndRefunds_KeepsBillWaiting()
+    {
+        var u = Customer("khach2@fpolycinema.vn");
+        ResetWaiting(u.Id);
+        var online = Online();
+        var (bill, show, _) = await Booked(online, u, 1);
+        await online.Checkout(u.Id, show.ShowtimeId, PaymentMethod.VietQrSim);
+        long paid = BillDAL.GetById(bill.Id)!.Total - 1000;
+        var body = System.Text.Json.JsonSerializer.Serialize(new { billId = bill.Id, providerTxnId = CodeGenerator.SimTxnId(), status = PaymentStatus.Succeeded, amount = paid });
+        var sig = WebhookSignature.Compute(Secret, body);
+
+        Assert.Equal(200, (await online.HandleWebhook(body, sig)).Status);
+        var b = BillDAL.GetById(bill.Id)!;
+        Assert.Equal(BillStatus.Waiting, b.Status);
+        Assert.Empty(TicketDAL.RowsByBill(bill.Id));
+        var pays = PaymentDAL.RowsByBill(bill.Id);
+        Assert.DoesNotContain(pays, p => p.Status == PaymentStatus.Pending);
+        Assert.Equal(paid, pays.Where(p => p.Status == PaymentStatus.Succeeded && p.Direction == PaymentDirection.In).Sum(p => p.Amount));
+        Assert.Equal(paid, pays.Where(p => p.Status == PaymentStatus.Succeeded && p.Direction == PaymentDirection.Refund).Sum(p => p.Amount));
+        Assert.Contains(NotificationDAL.ForUser(u.Id), n => n.Body.Contains(b.Code) && n.Body.Contains("chưa xuất được vé: số tiền thanh toán không khớp") && n.Body.Contains("thanh toán lại"));
+        // BUG-092: lý do ghép sau dấu hai chấm viết thường chữ đầu, giữ nguyên từ viết tắt
+        Assert.Equal("ghế F5 không còn được giữ", OnlineBookingService.LowerFirst("Ghế F5 không còn được giữ"));
+        Assert.Equal("VIP chỉ bán tại quầy", OnlineBookingService.LowerFirst("VIP chỉ bán tại quầy"));
+        Assert.Contains(_hub.Sent, s => s.Group == $"bill_{bill.Id}" && s.Method == RealtimeEvents.PaymentStatusChanged);
+
+        int count = PaymentDAL.RowsByBill(bill.Id).Count;
+        Assert.Equal(200, (await online.HandleWebhook(body, sig)).Status);
+        Assert.Equal(count, PaymentDAL.RowsByBill(bill.Id).Count);
+
+        await online.Checkout(u.Id, show.ShowtimeId, PaymentMethod.VietQrSim);
+        var (ok, okSig, _, _) = online.SimPayloads(BillDAL.GetById(bill.Id)!);
+        Assert.Equal(200, (await online.HandleWebhook(ok, okSig)).Status);
+        Assert.Equal(BillStatus.Finish, BillDAL.GetById(bill.Id)!.Status);
+    }
+
     [Fact]
     public async Task Online_LateWebhook_SeatsResold_OverbookedRefunded_WithVoucherAndNotification()
     {
@@ -431,7 +472,13 @@ public class Phase5ServiceTests : IClassFixture<Phase5DatabaseFixture>
         var member = Customer("khach2@fpolycinema.vn");
         DBUtil.ExecuteNonQuery("UPDATE Users SET WalletBalance = 500000 WHERE Id = @1", new List<object> { member.Id });
         await bills.LookupMember(ctx, member.MemberCode);
-        var res = await bills.Checkout(ctx, PaymentMethod.Wallet, null);
+        // BUG-087: chỉ tra số điện thoại hoặc mã thành viên thì chưa trừ ví được; cần mã 6 số trên trang Tài khoản của khách
+        Assert.Equal(ErrorCodes.MemberCodeInvalid, (await Throws<BusinessRuleException>(() => bills.Checkout(ctx, PaymentMethod.Wallet, null))).Code);
+        string code = MemberPayCodeService.CurrentFor(member, _clock.Now).Code;
+        string wrong = ((int.Parse(code) + 1) % 1_000_000).ToString("D6");
+        Assert.Equal(ErrorCodes.MemberCodeInvalid, (await Throws<BusinessRuleException>(() => bills.Checkout(ctx, PaymentMethod.Wallet, null, wrong))).Code);
+        Assert.Equal(500000, UserDAL.GetById(member.Id)!.WalletBalance);
+        var res = await bills.Checkout(ctx, PaymentMethod.Wallet, null, code);
         var b = BillDAL.GetById(res.BillId)!;
         Assert.Equal(BillStatus.Finish, b.Status);
         Assert.Equal(500000 - b.Total, UserDAL.GetById(member.Id)!.WalletBalance);

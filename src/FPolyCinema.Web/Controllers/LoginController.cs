@@ -23,13 +23,18 @@ public class LoginController : AppControllerBase
     private readonly AuthService _auth;
     private readonly PasswordResetService _reset;
     private readonly CinemaContextService _cinemas;
+    private readonly LoginThrottleService _throttle;
 
-    public LoginController(AuthService auth, PasswordResetService reset, CinemaContextService cinemas)
+    public LoginController(AuthService auth, PasswordResetService reset, CinemaContextService cinemas, LoginThrottleService throttle)
     {
         _auth = auth;
         _reset = reset;
         _cinemas = cinemas;
+        _throttle = throttle;
     }
+
+    private string LockedMessage(int minutes) =>
+        $"Bạn đã nhập sai mật khẩu {_throttle.MaxAttempts} lần liên tiếp nên email này tạm khóa đăng nhập. Bạn thử lại sau {minutes} phút, hoặc bấm Quên mật khẩu.";
 
     private Task SignInAsync(User user) =>
         HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, AuthService.BuildPrincipal(user),
@@ -59,6 +64,12 @@ public class LoginController : AppControllerBase
     public async Task<IActionResult> Login(LoginVm vm)
     {
         if (!ModelState.IsValid) return View(vm);
+        // BUG-086: sai liên tiếp quá Auth:LoginMaxAttempts lần thì khóa tạm, kể cả khi lần này nhập đúng
+        if (_throttle.IsLocked(vm.Email, out int lockedMinutes))
+        {
+            ModelState.AddModelError(string.Empty, LockedMessage(lockedMinutes));
+            return View(vm);
+        }
         var (outcome, user) = _auth.Login(vm.Email, vm.Password);
         if (outcome == LoginOutcome.Locked)
         {
@@ -67,9 +78,14 @@ public class LoginController : AppControllerBase
         }
         if (user == null)
         {
-            ModelState.AddModelError(string.Empty, "Email hoặc mật khẩu chưa đúng. Bạn kiểm tra lại, hoặc bấm Quên mật khẩu.");
+            var state = _throttle.RecordFailure(vm.Email);
+            int left = _throttle.Remaining(state);
+            if (state.LockedUntil != null) ModelState.AddModelError(string.Empty, LockedMessage(_throttle.LockMinutes));
+            else ModelState.AddModelError(string.Empty, "Email hoặc mật khẩu chưa đúng. Bạn kiểm tra lại, hoặc bấm Quên mật khẩu."
+                + (left <= 2 ? $" Còn {left} lần thử trước khi tạm khóa đăng nhập {_throttle.LockMinutes} phút." : string.Empty));
             return View(vm);
         }
+        _throttle.Reset(vm.Email);
         await SignInAsync(user);
         if (user.MustChangePassword) return Redirect("/Login/ChangePassword");
         return Redirect(AfterLogin(vm.ReturnUrl, user.Role));

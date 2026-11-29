@@ -64,4 +64,30 @@ public static class AuditAction
 
     /// <summary>Từ chối phiếu hủy hàng hỏng.</summary>
     public const string WastageRejected = "WASTAGE_REJECTED";
+
+    // ---------------------------------------------------------------- bổ sung 27/11/2026 (SPEC 3.15)
+    /// <summary>Tạo voucher khuyến mãi (SPEC 3.15-01).</summary>
+    public const string VoucherCreated = "VOUCHER_CREATED";
+
+    /// <summary>Sửa hoặc bật tắt voucher (SPEC 3.15-02).</summary>
+    public const string VoucherUpdated = "VOUCHER_UPDATED";
+
+    /// <summary>Xóa voucher chưa dùng lần nào (SPEC 3.15-04).</summary>
+    public const string VoucherDeleted = "VOUCHER_DELETED";
+
+    /// <summary>Nhân viên mở trang chi tiết khách hàng có đầy đủ dữ liệu cá nhân (SPEC 3.15-05).</summary>
+    public const string CustomerViewed = "CUSTOMER_VIEWED";
+
+    /// <summary>Khóa tài khoản khách kèm lý do (SPEC 3.15-07).</summary>
+    public const string CustomerLocked = "CUSTOMER_LOCKED";
+
+    /// <summary>Mở lại tài khoản khách kèm lý do (SPEC 3.15-07).</summary>
+    public const string CustomerUnlocked = "CUSTOMER_UNLOCKED";
+
+    /// <summary>Mọi hành động, theo thứ tự hiện ở bộ lọc nhật ký thao tác (UI A13).</summary>
+    public static readonly string[] All =
+    {
+        UserLocked, UserUnlocked, PricingUpdated, VoidBill, OrphanSeatOverride, SeatSwapped, HouseSeatReleased, ShowtimeCancelled, WastageApproved, WastageRejected,
+        VoucherCreated, VoucherUpdated, VoucherDeleted, CustomerViewed, CustomerLocked, CustomerUnlocked,
+    };
 }

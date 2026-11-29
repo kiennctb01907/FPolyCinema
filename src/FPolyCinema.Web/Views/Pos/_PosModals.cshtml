@@ -61,6 +61,26 @@
     </div>
 </div>
 
+@* BUG-087: trả bằng ví cần mã 6 số trên trang Tài khoản của khách (đổi mỗi 60 giây) *@
+<div class="modal fade" id="pay-wallet" tabindex="-1" aria-labelledby="pay-wallet-title" aria-modal="true" role="dialog" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" data-wallet-form autocomplete="off" novalidate>
+            <div class="modal-header"><h2 class="modal-title" id="pay-wallet-title">Thanh toán bằng ví thành viên</h2></div>
+            <div class="modal-body">
+                <p class="pay-total mb-1">Trừ ví <strong class="money" data-wallet-total>0 ₫</strong></p>
+                <p class="text-muted" data-wallet-balance></p>
+                <label class="form-label" for="pay-wallet-code">Mã xác nhận của khách <span class="req" aria-hidden="true">*</span></label>
+                <input id="pay-wallet-code" name="memberCode" class="form-control" inputmode="numeric" maxlength="7" placeholder="6 chữ số" aria-describedby="pay-wallet-help" />
+                <p class="form-text" id="pay-wallet-help">Khách mở trang Tài khoản trên điện thoại và đọc mã 6 số ở thẻ thành viên. Mã đổi mỗi 60 giây.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Quay lại</button>
+                <button type="submit" class="btn btn-primary" data-wallet-confirm><i class="bi bi-wallet2" aria-hidden="true"></i>Trừ ví và thanh toán</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="modal fade" id="orphan-override" tabindex="-1" aria-labelledby="orphan-title" aria-modal="true" role="dialog" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog modal-dialog-centered">
         <form class="modal-content" data-orphan-form autocomplete="off" novalidate>

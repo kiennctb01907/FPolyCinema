@@ -22,6 +22,7 @@ Mục lục và cách đọc mã yêu cầu như [S3.6-04 P4]: docs/README.md. T
     - [U7.C2-07 P5] Nhóm theo rạp, rồi theo "2D · Phụ đề"; mỗi suất là một chip giờ: giờ 16px đậm 600 và dòng nhỏ "còn 42 ghế".
     - [U7.C2-08 P5] Suất hết vé hiện bị khóa kèm chữ "Hết vé"; suất đã qua thì ẩn.
     - [U7.C2-09 P5] Suất kết thúc từ 22:00 có icon mặt trăng, tooltip nhắc quy định giờ chiếu cho trẻ em.
+  - [U7.C2-10 P8] Phim sắp chiếu (chưa có suất mở bán) có nút "Nhắc tôi" (icon chuông); đã đăng ký thì nút thành "Đã bật nhắc" và bấm lại để bỏ; khách chưa đăng nhập bấm thì về trang đăng nhập rồi quay lại (SPEC 3.15-11).
 - [U7.C3-01 P5] C3. Đặt vé `/booking/{showtimeId}`
   - Bố cục chung:
     - [U7.C3-02 P5] Stepper 4 bước ở trên cùng.
@@ -45,9 +46,11 @@ Mục lục và cách đọc mã yêu cầu như [S3.6-04 P4]: docs/README.md. T
   - [U7.C4-04 P5] Khối bắp nước: trạng thái hiển thị theo mục 6.
   - [U7.C4-05 P6] Nút "Tôi đã tới rạp – làm bắp nước ngay" (chỉ hiện trong khung giờ cho phép); số gọi hiện lớn khi món đã sẵn sàng.
   - [U7.C4-06 P5] Nút "Hủy vé" kèm giải thích điều kiện; khi không đủ điều kiện thì nút bị khóa và ghi lý do.
+  - [U7.C4-07 P8] Hàng nút dưới tiêu đề vé: "Thêm vào lịch" (tải .ics) và "In hoặc lưu PDF"; bản in ẩn header, footer, nút và khối hủy vé (SPEC 3.15-10).
 - [U7.C5-01 P5] C5. Tài khoản `/account`
   - [U7.C5-02 P5] Thẻ hạng thành viên có thanh tiến độ tới hạng kế tiếp, kèm mã thành viên dạng QR để quét ở quầy.
   - [U7.C5-03 P5] Các tab: Vé của tôi (sắp tới, đã xem); Ví và điểm (số dư, lịch sử); Voucher; Thông báo; Thông tin cá nhân.
+  - [U7.C5-04 P8] Cạnh QR thành viên có ô "Mã dùng ví và điểm tại quầy": 6 chữ số lớn chia hai nhóm 3 số, dòng "Đổi mã sau N giây" đếm ngược, hết giờ hoặc quay lại tab thì tự lấy mã mới qua GET /account/pay-code (SPEC 3.6-32).
 - [U7.C6-01 P2] C6. Đăng nhập và đăng ký: desktop chia đôi màn hình (bên trái ảnh không khí rạp phim, bên phải form rộng 400px); điện thoại chỉ hiện form. Có nút hiện hoặc ẩn mật khẩu, lỗi ghi cụ thể, liên kết quên mật khẩu.
   - [U7.C6-02 P2] Quên mật khẩu gồm 2 bước trên cùng thẻ form: bước 1 nhập email; bước 2 nhập mã OTP 6 số (6 ô, tự nhảy ô, dán được cả chuỗi), có đếm ngược 5 phút và nút "Gửi lại mã" sau 60 giây. Xong thì báo "Mật khẩu mới đã được gửi tới email của bạn" và về trang đăng nhập. Lời nhắn chung cho email không tồn tại để không lộ tài khoản.
   - [U7.C6-03 P2] Đăng nhập bằng mật khẩu được cấp mà MustChangePassword = 1 thì chuyển ngay tới trang Đổi mật khẩu bắt buộc (không có menu, chỉ có form và nút Đăng xuất).
@@ -65,6 +68,7 @@ Mục lục và cách đọc mã yêu cầu như [S3.6-04 P4]: docs/README.md. T
       - [U7.P1-05 P4] Thành viên: tra cứu bằng F1, hiện tên, hạng, điểm.
       - [U7.P1-06 P4] Danh sách vé: mỗi vé có ghế, loại ghế, dropdown chọn đối tượng (giá cập nhật ngay), cảnh báo luật hiện ngay trên dòng; có nút áp một đối tượng cho tất cả vé.
       - [U7.P1-07 P4] Danh sách món với bộ − số + và nút xóa; voucher và điểm.
+      - [U7.P1-13 P8] Form đổi điểm có thêm ô "Mã của khách"; nút "Ví thành viên" mở hộp thoại "Thanh toán bằng ví thành viên" (số tiền trừ, số dư, ô mã 6 số, nút "Trừ ví và thanh toán"); lỗi mã hiện ngay dưới ô nhập (SPEC 3.6-32).
       - [U7.P1-08 P4] Tổng tiền 32px đậm; hai nút 64px "Tiền mặt (F4)" và "Chuyển khoản QR"; nút phụ "Hủy hóa đơn (Esc)".
   - [U7.P1-09 P4] Từ 1024px đến 1279px, cột 1 thu vào drawer.
   - [U7.P1-10 P4] Phím tắt hiện dạng <kbd> ngay trên nút.
@@ -106,6 +110,7 @@ Mục lục và cách đọc mã yêu cầu như [S3.6-04 P4]: docs/README.md. T
   - [U7.A1-03 P4] Hàng biểu đồ: doanh thu 30 ngày dạng đường (2 series vé và bắp nước, rộng 8/12); top phim dạng thanh ngang (rộng 4/12).
   - [U7.A1-04 P4] Hàng dưới: khối tỷ lệ phim Việt có vạch 20%; danh sách cảnh báo vận hành (KDM sắp hết hạn, nguyên liệu dưới ngưỡng, ghế cần đổi).
   - [U7.A1-05 P6] Danh sách cảnh báo thêm các yêu cầu phê duyệt đang chờ; thêm bảng sĩ số trực tiếp các suất đang chạy.
+  - [U7.A1-06 P8] Thẻ doanh thu, vé bán, doanh thu bắp nước có dòng nhỏ "↑ 12% so với cùng giờ hôm qua" (xanh khi tăng, đỏ khi giảm, có chữ chứ không chỉ màu) (SPEC 3.15-12).
 - [U7.A2-01 P2] A2. Danh sách (mẫu chung cho Loại đồ uống, Đồ uống, Phim, Nhân viên, Nhà phát hành, Nguyên liệu)
   - [U7.A2-02 P2] Gồm _PageHeader, thanh lọc, bảng dữ liệu, phân trang, trạng thái rỗng.
   - [U7.A2-03 P2] Thanh lọc tối thiểu: ô tìm theo tên (debounce 300ms, giữ trên query string) và bộ lọc theo danh mục cha. Ví dụ Đồ uống lọc theo Loại đồ uống, Phim lọc theo trạng thái và nhãn tuổi, Nhân viên lọc theo vai trò và rạp.
@@ -130,6 +135,7 @@ Mục lục và cách đọc mã yêu cầu như [S3.6-04 P4]: docs/README.md. T
     - [U7.A5-07 P7] Lỗi chặn tô viền đỏ 2px kèm icon, cảnh báo tô viền vàng; tooltip ghi lý do. Bản nháp AI vẽ viền nét đứt, kèm nút "Áp dụng" và "Bỏ".
     - [U7.A5-08 P7] Chân trang hiện tỷ lệ phim Việt của ngày và của tuần.
 - [U7.A6-01 P4] A6. Báo cáo: bộ lọc khoảng ngày có mốc nhanh; thẻ KPI; biểu đồ; bảng chi tiết; nút "Xuất CSV". Trang đối soát nhà phát hành: chọn phim và tuần, bảng kết quả ghi rõ phần rạp tự chịu do giá sàn.
+  - [U7.A6-02 P8] Tab Doanh thu khi xem toàn chuỗi có bảng "Doanh thu theo rạp" dưới biểu đồ (SPEC 3.15-13).
 - [U7.A7-01 P6] A7. Phê duyệt (quản lý ca)
   - [U7.A7-02 P6] Popup thời gian thực ở góc phải, không chặn thao tác khác. Nội dung: hóa đơn, lý do, người yêu cầu, hai nút lớn Duyệt và Từ chối.
   - [U7.A7-03 P6] Dashboard có thêm danh sách các yêu cầu đang chờ duyệt.
@@ -145,6 +151,15 @@ Mục lục và cách đọc mã yêu cầu như [S3.6-04 P4]: docs/README.md. T
   - [U7.A10-02 P8] Thẻ hệ thống rạp: mỗi rạp một dòng gồm tên, địa chỉ, điện thoại, số phòng chiếu đang hoạt động, trạng thái.
   - [U7.A10-03 P8] Tham số nghiệp vụ CinemaRules đang áp dụng, chia nhóm (giờ vận hành và suất chiếu; giữ ghế và giờ bán; giá vé và thuế; xếp lịch và ghế nội bộ; phim Việt; thành viên và điểm; hủy vé, bồi thường và phê duyệt). Mỗi dòng có tên tiếng Việt, khóa cấu hình, giá trị đã định dạng (phút, giờ, %, ₫) và nhãn "Đã đổi" kèm giá trị mặc định khi khác mặc định ở CONTRACTS mục 7. Mọi khóa của CinemaRules đều có mặt.
   - [U7.A10-04 P8] Không sửa trên web: trang ghi cách đổi (appsettings.json mục CinemaRules hoặc biến môi trường CinemaRules__TênKhóa, rồi khởi động lại ứng dụng) và múi giờ đang dùng.
+- [U7.A11-01 P8] A11. Voucher `/admin/vouchers` (quản lý rạp; mục "Voucher" trong nhóm Bán hàng): danh sách theo mẫu A2 – ô tìm mã, lọc nguồn và tình trạng; cột mã, ưu đãi ("Giảm 50.000 ₫" hoặc "Giảm 20%"), đơn tối thiểu, hiệu lực, lượt dùng, nguồn, tình trạng (badge), công tắc bật tắt, thao tác xem, sửa, xóa (SPEC 3.15-04).
+  - [U7.A11-02 P8] Form tạo, sửa `/admin/vouchers/create`, `/admin/vouchers/{id}/edit` theo mẫu A3: mã (tự viết hoa, nút "Tạo mã ngẫu nhiên"), loại, giá trị, đơn tối thiểu, hiệu lực từ–đến, số lượt; voucher đã có lượt dùng thì các ô bị khóa có ghi lý do; khung thể lệ chung (SPEC 3.15-01..03).
+  - [U7.A11-03 P8] Chi tiết `/admin/vouchers/{id}`: thông tin, chủ sở hữu (nếu có), các hóa đơn đã dùng voucher.
+- [U7.A12-01 P8] A12. Khách hàng `/admin/customers` (quản lý rạp; nhóm Bán hàng): danh sách theo mẫu A2 – tìm theo tên, mã thành viên, số điện thoại, email; lọc hạng và trạng thái; cột khách (tên, email đã che), mã thành viên, số điện thoại đã che, hạng, điểm, ví, trạng thái (SPEC 3.15-05).
+  - [U7.A12-02 P8] Chi tiết `/admin/customers/{id}`: thẻ hồ sơ đầy đủ, hạng và tiến độ, điểm, ví, chi tiêu 12 tháng; hóa đơn gần đây, lịch sử ví, điểm, voucher; khối "Đăng nhập" có nút khóa hoặc mở kèm hộp nhập lý do; dòng ghi chú "Lần xem này được ghi vào nhật ký thao tác" (SPEC 3.15-06, 3.15-07).
+- [U7.A13-01 P8] A13. Nhật ký thao tác `/admin/audit-log` (quản lý rạp; nhóm Cấu hình): bộ lọc khoảng ngày, hành động (nhãn tiếng Việt), người thực hiện, loại đối tượng; bảng thời gian, người thực hiện, hành động (badge), đối tượng, chi tiết; phân trang; nút "Xuất CSV" (SPEC 3.15-08).
+- [U7.A14-01 P8] A14. Thể loại phim `/admin/genres` (mục "Thể loại phim" trong nhóm Phim và lịch chiếu): danh sách theo mẫu A2 – tìm theo tên, lọc trạng thái; cột tên kèm mã, mô tả, số phim, trạng thái (công tắc với quản lý rạp, badge với nhân viên), thao tác xem, sửa, xóa (SPEC 3.15-14, 3.14-07).
+  - [U7.A14-02 P8] Form tạo, sửa `/admin/genres/create`, `/admin/genres/{id}/edit` theo mẫu A3: tên, mô tả, trạng thái; khi sửa hiện mã ở dạng chỉ đọc (SPEC 3.15-15).
+  - [U7.A14-03 P8] Chi tiết `/admin/genres/{id}`: thông tin thể loại và các phim thuộc thể loại; danh sách phim A2 có thêm bộ lọc thể loại (SPEC 3.15-16).
 
 ### Ảnh mẫu (SvgArtGenerator)
 - [U7.ART-01 P1] Poster 600 × 900: nền gradient hai màu theo thể loại, họa tiết hình học nhẹ, tên phim chữ lớn (đậm 600–700, tự xuống dòng), dòng phụ ghi thể loại và năm, nhãn tuổi ở góc trên.

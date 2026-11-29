@@ -180,7 +180,7 @@ public static class SeedCatalog
     public static readonly (string Type, decimal Discount, decimal LegalMin, bool PosOnly, bool RequiresDocument)[] AudienceDiscounts =
     {
         (AudienceType.Adult, 0m, 0m, false, false),
-        (AudienceType.U22, 10m, 0m, false, true),
+        (AudienceType.U22, 10m, 0m, true, true), // 27/11/2026: U22 chỉ bán tại quầy, thu ngân xem giấy tờ (PROGRESS.md, quyết định đã chốt)
         (AudienceType.ChildU13, 20m, 20m, true, true),
         (AudienceType.Child13To15, 20m, 20m, true, true),
         (AudienceType.Senior, 20m, 20m, true, true),

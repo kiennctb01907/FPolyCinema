@@ -127,6 +127,11 @@ public class Phase4WebTests
             Assert.True(res.StatusCode == HttpStatusCode.OK, $"{url} trả {(int)res.StatusCode}");
             Assert.Contains(text, await res.Content.ReadAsStringAsync());
         }
+        // BUG-091: biểu đồ doanh thu đánh dấu điểm cuối là hôm nay (chưa hết ngày) để vẽ nét đứt; khoảng ngày đã qua thì không
+        var dash = await (await mgr.GetAsync("/admin")).Content.ReadAsStringAsync();
+        if (dash.Contains("data-chart=\"chart-revenue\"")) Assert.Contains("\"partialLast\":true", dash);
+        var past = await (await mgr.GetAsync("/admin/reports?from=2026-10-20&to=2026-11-05")).Content.ReadAsStringAsync();
+        if (past.Contains("data-chart=\"chart-rev-day\"")) Assert.Contains("\"partialLast\":false", past);
         var csv = await mgr.GetAsync("/admin/reports/export?tab=revenue&from=2026-11-01&to=2026-11-06");
         Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);
         Assert.Contains("Doanh thu vé", await csv.Content.ReadAsStringAsync());

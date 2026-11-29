@@ -64,6 +64,7 @@ public class Phase3WebTests
             ["/admin/movies"] = "Thêm phim", ["/admin/movies/1"] = "Phân loại và pháp lý", ["/admin/movies/1/edit"] = "ratio-2x3",
             ["/admin/movies/create"] = "data-upload-url=\"/File/Upload\"", ["/admin/distributors"] = "Thêm nhà phát hành",
             ["/admin/auditoriums"] = "Thiết kế sơ đồ", ["/admin/auditoriums/1/design"] = "Gợi ý ghế nội bộ",
+            ["/admin/auditoriums/1/edit"] = "Phòng không chuyển sang rạp khác được",
             ["/admin/pricing"] = "Bảng giá 6 chiều", ["/admin/pricing/audiences"] = "Tối thiểu theo luật", ["/admin/pricing/holidays"] = "Thêm ngày lễ",
             ["/admin/pricing/try?startTime=2026-11-14T19:00&format=IMAX&seatType=VIP&blockbuster=true"] = "Giá vé",
             ["/scheduler?date=2026-11-07"] = "Hôm nay", ["/scheduler/create"] = "Kiểm tra lịch",
@@ -75,6 +76,10 @@ public class Phase3WebTests
             var html = await res.Content.ReadAsStringAsync();
             Assert.Contains(text, html);
             Assert.DoesNotContain(">Index<", html);
+            // BUG-089: mỗi id chỉ xuất hiện một lần (form sửa phòng từng có hai phần tử id="CinemaId")
+            var dupIds = System.Text.RegularExpressions.Regex.Matches(html, "\\sid=\"([^\"]+)\"").Select(m => m.Groups[1].Value)
+                .GroupBy(x => x).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            Assert.True(dupIds.Count == 0, $"{url} có id trùng: {string.Join(", ", dupIds)}");
         }
         var design = await (await c.GetAsync("/admin/auditoriums/1/design")).Content.ReadAsStringAsync();
         foreach (var tool in new[] { "STANDARD", "VIP", "SWEETBOX", "WHEELCHAIR", "EMPTY", "HOUSE", "MAINT" }) Assert.Contains($"data-tool=\"{tool}\"", design);

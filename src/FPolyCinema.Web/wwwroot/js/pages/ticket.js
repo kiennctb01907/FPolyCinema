@@ -6,6 +6,9 @@
      số gọi hiện lớn khi món sẵn sàng (kèm âm báo nhẹ). */
 (function () {
   'use strict';
+  // SPEC 3.15-10: In hoặc lưu PDF bằng hộp in của trình duyệt (bản in ẩn header, footer, nút và khối hủy vé)
+  const printBtn = document.querySelector('[data-print-ticket]');
+  if (printBtn) printBtn.addEventListener('click', () => window.print());
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TICKET_TONE = { NOT_CHECKED_IN: 'neutral', CHECKED_IN: 'success', SWAPPED: 'info', VOIDED: 'danger' };
   const FNB_TONE = { PENDING_PICKUP: 'info', PREPARING: 'warning', READY_FOR_PICKUP: 'success', FULFILLED: 'neutral', VOIDED: 'danger', NONE: 'neutral' };

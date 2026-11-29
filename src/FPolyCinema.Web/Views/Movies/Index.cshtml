@@ -1,5 +1,5 @@
 @model MovieListVm
-@* A2. Danh sách phim: lọc theo trạng thái và nhãn tuổi, tìm theo tên (UI A2-03); bảng, phân trang, trạng thái rỗng. *@
+@* A2. Danh sách phim: lọc theo thể loại, trạng thái và nhãn tuổi, tìm theo tên (UI A2-03); bảng, phân trang, trạng thái rỗng. *@
 @{
     Layout = "_LayoutAdmin";
     ViewData["Title"] = "Phim";
@@ -19,6 +19,7 @@
         SearchValue = Model.Query, SearchLabel = "Tìm theo tên phim", SearchPlaceholder = "Ví dụ: mùa hè",
         Selects = new()
         {
+            new FilterSelect("genre", "Thể loại", Model.Genres.Select(g => (g.Code, g.Name)).ToList(), Model.Genre, "Mọi thể loại"),
             new FilterSelect("status", "Trạng thái", new List<(string, string)> { ("active", "Đang chiếu"), ("inactive", "Ngưng chiếu") }, Model.Status),
             new FilterSelect("rating", "Nhãn tuổi", AgeRating.All.Select(r => (r, StatusDisplay.AgeExplanation(r))).ToList(), Model.Rating, "Mọi nhãn"),
         },

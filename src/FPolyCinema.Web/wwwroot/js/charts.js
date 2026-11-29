@@ -25,9 +25,14 @@
     const canvas = document.getElementById(el.dataset.chart);
     if (!canvas) return;
     const fmt = (v) => (cfg.money ? money(v) : Number(v).toLocaleString('vi-VN'));
+    // BUG-091: điểm cuối là hôm nay (chưa hết ngày) thì đoạn cuối nét đứt, điểm rỗng, tooltip ghi "đang cập nhật"
+    const last = cfg.labels.length - 1;
+    const partial = cfg.partialLast && cfg.type === 'line' && last > 0;
     const datasets = cfg.series.map((s) => {
       const color = token(s.tone) || token('primary');
       return {
+        segment: partial ? { borderDash: (c) => (c.p1DataIndex === last ? [6, 4] : undefined) } : undefined,
+        pointBackgroundColor: partial ? s.data.map((_, i) => (i === last ? token('surface') : color)) : color,
         label: s.label,
         data: s.data,
         borderColor: color,
@@ -55,7 +60,12 @@
         interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: { display: datasets.length > 1, position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } },
-          tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.parsed[cfg.horizontal ? 'x' : 'y'])}` } },
+          tooltip: {
+            callbacks: {
+              title: (items) => (items.length ? items[0].label + (partial && items[0].dataIndex === last ? ' (hôm nay, đang cập nhật)' : '') : ''),
+              label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.parsed[cfg.horizontal ? 'x' : 'y'])}`,
+            },
+          },
         },
         scales: cfg.horizontal ? { x: valueAxis, y: catAxis } : { x: catAxis, y: valueAxis },
       },

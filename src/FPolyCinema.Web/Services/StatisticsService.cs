@@ -19,10 +19,11 @@ public sealed record DateRange(DateTime From, DateTime To, string Preset)
 
 /// <summary>Số liệu dashboard quản lý (UI A1).</summary>
 public sealed record DashboardData(DateTime Today, DashboardKpi TodayKpi, List<RevenueByDayStat> Revenue30, List<TopMovieStat> TopMovies, DateRange Range30,
-    List<VietnameseShareRow> VietnameseShares, VietnameseShareRow ChainShare, List<OpsAlertRow> Alerts, decimal MinShare, int? CinemaId, string ScopeName);
+    List<VietnameseShareRow> VietnameseShares, VietnameseShareRow ChainShare, List<OpsAlertRow> Alerts, decimal MinShare, int? CinemaId, string ScopeName, DashboardKpi? SameTimeYesterday = null);
 
 /// <summary>Báo cáo doanh thu theo khoảng ngày (UI A6).</summary>
-public sealed record RevenueReport(DateRange Range, List<RevenueByDayStat> Days, List<TopDrinkStat> TopDrinks, List<TopMovieStat> TopMovies, DashboardKpi Kpi);
+public sealed record RevenueReport(DateRange Range, List<RevenueByDayStat> Days, List<TopDrinkStat> TopDrinks, List<TopMovieStat> TopMovies, DashboardKpi Kpi,
+    List<CinemaRevenueRow>? ByCinema = null);
 
 /// <summary>Đối soát nhà phát hành: kết quả stored procedure kèm bảng theo mức giá (SettlementCalculator).</summary>
 public sealed record SettlementReport(BoxOfficeSettlement Result, Movie Movie, List<(SettlementLine Line, decimal Net, decimal FloorNet, bool BelowFloor)> Lines, SettlementResult Check);
@@ -77,15 +78,18 @@ public class StatisticsService
         var now = _clock.Now;
         var today = now.Date;
         var kpi = StatisticDAL.Kpi(today, today.AddDays(1), cinemaId);
+        // SPEC 3.15-12: so với cùng khoảng 00:00 → giờ này của hôm qua
+        var (yFrom, yTo) = KpiComparison.SameTimeYesterday(today, now);
+        var yesterday = StatisticDAL.Kpi(yFrom, yTo, cinemaId);
         var range = new DateRange(today.AddDays(-29), today, Last30);
-        var revenue = StatisticDAL.RevenueByDay(range.From, range.To);
-        var top = StatisticDAL.TopBestSellingMovies(range.From, range.To);
+        var revenue = StatisticDAL.RevenueByDay(range.From, range.To, cinemaId);
+        var top = StatisticDAL.TopBestSellingMovies(range.From, range.To, cinemaId);
         var shares = VietnameseShares(new DateTime(today.Year, 1, 1), today);
         var alerts = new List<OpsAlertRow>();
         alerts.AddRange(StatisticDAL.SeatsNeedingChange(now, cinemaId));
         alerts.AddRange(StatisticDAL.KdmExpiring(now, now.AddDays(3), cinemaId));
         alerts.AddRange(StatisticDAL.LowStock(cinemaId));
-        return new DashboardData(today, kpi, revenue, top, range, shares.Rows, shares.Chain, alerts, _rules.VietnameseFilmMinShare, cinemaId, scopeName);
+        return new DashboardData(today, kpi, revenue, top, range, shares.Rows, shares.Chain, alerts, _rules.VietnameseFilmMinShare, cinemaId, scopeName, yesterday);
     }
 
     /// <summary>Tỷ lệ phim Việt theo rạp và toàn chuỗi (chỉ suất không bị hủy), kèm khung 18:00–22:00 để tham khảo.</summary>
@@ -96,8 +100,10 @@ public class StatisticsService
         return (rows, chain);
     }
 
-    public RevenueReport Revenue(DateRange range) => new(range, StatisticDAL.RevenueByDay(range.From, range.To),
-        StatisticDAL.TopBestSellingDrinks(range.From, range.To), StatisticDAL.TopBestSellingMovies(range.From, range.To), StatisticDAL.Kpi(range.From, range.ToExclusive, null));
+    /// <summary>Tab Doanh thu của báo cáo theo rạp đang chọn (cinemaId = null là toàn chuỗi), cùng phạm vi với các tab khác (BUG-088).</summary>
+    public RevenueReport Revenue(DateRange range, int? cinemaId) => new(range, StatisticDAL.RevenueByDay(range.From, range.To, cinemaId),
+        StatisticDAL.TopBestSellingDrinks(range.From, range.To, cinemaId), StatisticDAL.TopBestSellingMovies(range.From, range.To, cinemaId), StatisticDAL.Kpi(range.From, range.ToExclusive, cinemaId),
+        cinemaId == null ? StatisticDAL.RevenueByCinema(range.From, range.ToExclusive) : null);
 
     public List<OccupancyRow> Occupancy(DateRange range, int? cinemaId) => StatisticDAL.OccupancyByShowtime(range.From, range.ToExclusive, cinemaId);
 
@@ -153,6 +159,9 @@ public class StatisticsService
 
     /// <summary>Tỷ lệ phần trăm có một chữ số thập phân.</summary>
     public static decimal Percent(int part, int total) => total == 0 ? 0 : Math.Round(part * 100m / total, 1);
+
+    /// <summary>Tỷ trọng tiền (đồng), làm tròn 1 chữ số thập phân (SPEC 3.15-13).</summary>
+    public static decimal Percent(long part, long total) => total == 0 ? 0 : Math.Round(part * 100m / total, 1);
 }
 
 /// <summary>Chi tiết một hóa đơn (UI A8).</summary>

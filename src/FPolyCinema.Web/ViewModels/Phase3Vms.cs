@@ -15,8 +15,11 @@ public class MovieListVm
     public string? Query { get; set; }
     public string? Status { get; set; }
     public string? Rating { get; set; }
+    /// <summary>Mã thể loại đang lọc (SPEC 3.15-16).</summary>
+    public string? Genre { get; set; }
+    public List<MovieGenre> Genres { get; set; } = new();
     public bool CanManage { get; set; }
-    public bool HasFilter => !string.IsNullOrWhiteSpace(Query) || !string.IsNullOrEmpty(Status) || !string.IsNullOrEmpty(Rating);
+    public bool HasFilter => !string.IsNullOrWhiteSpace(Query) || !string.IsNullOrEmpty(Status) || !string.IsNullOrEmpty(Rating) || !string.IsNullOrEmpty(Genre);
 }
 
 /// <summary>Một dòng quy tắc chia doanh thu trên form phim.</summary>
@@ -80,6 +83,7 @@ public class MovieFormVm
     public List<KdmRowVm> Kdms { get; set; } = new();
 
     // Dữ liệu cho ô chọn
+    public List<MovieGenre> GenreOptions { get; set; } = new();
     public List<Distributor> Distributors { get; set; } = new();
     public List<Cinema> Cinemas { get; set; } = new();
 }
@@ -93,6 +97,43 @@ public class MovieDetailsVm
     public List<KdmRow> Kdms { get; set; } = new();
     public bool CanManage { get; set; }
     public DateTime Now { get; set; }
+}
+
+// ================================================================ Thể loại phim (A14, SPEC 3.15-14..16)
+
+/// <summary>Danh sách thể loại phim (A14).</summary>
+public class GenreListVm
+{
+    public PagedResult<MovieGenreRow> Result { get; set; } = new(Array.Empty<MovieGenreRow>(), 1, Paging.DefaultPageSize, 0);
+    public string? Query { get; set; }
+    public string? Status { get; set; }
+    public bool CanManage { get; set; }
+    public bool HasFilter => !string.IsNullOrWhiteSpace(Query) || !string.IsNullOrEmpty(Status);
+}
+
+/// <summary>Form thêm, sửa thể loại phim. Code chỉ để hiển thị.</summary>
+public class GenreFormVm
+{
+    public int? Id { get; set; }
+    public string? Code { get; set; }
+
+    [Required(ErrorMessage = "Bạn chưa nhập tên thể loại.")]
+    [StringLength(GenreRules.NameMax, ErrorMessage = "Tên thể loại tối đa {1} ký tự.")]
+    public string Name { get; set; } = string.Empty;
+
+    [StringLength(GenreRules.DescriptionMax, ErrorMessage = "Mô tả tối đa {1} ký tự.")]
+    public string? Description { get; set; }
+
+    public bool Active { get; set; } = true;
+}
+
+/// <summary>Chi tiết thể loại phim: thông tin và các phim thuộc thể loại.</summary>
+public class GenreDetailsVm
+{
+    public MovieGenre Genre { get; set; } = new();
+    public List<MovieRow> Movies { get; set; } = new();
+    public int MovieTotal { get; set; }
+    public bool CanManage { get; set; }
 }
 
 // ================================================================ Nhà phát hành

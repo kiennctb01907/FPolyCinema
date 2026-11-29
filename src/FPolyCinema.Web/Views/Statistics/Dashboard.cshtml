@@ -13,14 +13,18 @@
     var occ = StatisticsService.Percent(k.SoldSeats, k.TotalSeats);
     var chainScope = d.CinemaId == null ? d.ChainShare : d.VietnameseShares.FirstOrDefault(s => s.CinemaId == d.CinemaId) ?? d.ChainShare;
     var share = StatisticsService.Percent(chainScope.Vietnamese, chainScope.Total);
+    // SPEC 3.15-12, UI A1-06: chênh lệch so với cùng giờ hôm qua
+    var y = d.SameTimeYesterday;
+    const string vsY = "so với cùng giờ hôm qua";
+    string? NoteFor(long prev) => y == null ? null : prev <= 0 ? "Hôm qua cùng giờ chưa có" : null;
     var header = new PageHeaderVm { Title = "Bảng điều khiển", Description = $"Hôm nay {Fmt.WeekdayDate(d.Today)} · {d.ScopeName}", Crumbs = crumbs };
 }
 <partial name="_PageHeader" model="header" />
 <section class="kpi-row" aria-label="Chỉ số hôm nay">
-    <partial name="_KpiCard" model="@(new KpiCardVm("bi-cash-stack", "Doanh thu hôm nay", Fmt.Money(k.Revenue), null, "success"))" />
-    <partial name="_KpiCard" model="@(new KpiCardVm("bi-ticket-perforated", "Vé bán hôm nay", Fmt.Number(k.Tickets), null, "info"))" />
+    <partial name="_KpiCard" model="@(new KpiCardVm("bi-cash-stack", "Doanh thu hôm nay", Fmt.Money(k.Revenue), y == null ? null : KpiComparison.ChangePercent(k.Revenue, y.Revenue), "success", vsY, NoteFor(y?.Revenue ?? 0)))" />
+    <partial name="_KpiCard" model="@(new KpiCardVm("bi-ticket-perforated", "Vé bán hôm nay", Fmt.Number(k.Tickets), y == null ? null : KpiComparison.ChangePercent(k.Tickets, y.Tickets), "info", vsY, NoteFor(y?.Tickets ?? 0)))" />
     <partial name="_KpiCard" model="@(new KpiCardVm("bi-people", "Tỷ lệ lấp đầy hôm nay", occ.ToString("0.#", Fmt.Vi) + "%", null, "info"))" />
-    <partial name="_KpiCard" model="@(new KpiCardVm("bi-cup-straw", "Doanh thu bắp nước hôm nay", Fmt.Money(k.FnbRevenue), null, "warning"))" />
+    <partial name="_KpiCard" model="@(new KpiCardVm("bi-cup-straw", "Doanh thu bắp nước hôm nay", Fmt.Money(k.FnbRevenue), y == null ? null : KpiComparison.ChangePercent(k.FnbRevenue, y.FnbRevenue), "warning", vsY, NoteFor(y?.FnbRevenue ?? 0)))" />
     <partial name="_KpiCard" model="@(new KpiCardVm("bi-flag", "Tỷ lệ phim Việt từ đầu năm", share.ToString("0.#", Fmt.Vi) + "%", null, share >= d.MinShare * 100 ? "success" : "danger"))" />
 </section>
 

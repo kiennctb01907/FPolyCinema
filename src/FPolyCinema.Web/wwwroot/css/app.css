@@ -387,6 +387,8 @@ textarea.form-control { min-height: 96px; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 
 .modal { --bs-modal-bg: var(--surface); --bs-modal-color: var(--text); --bs-modal-border-color: var(--border); --bs-modal-border-radius: var(--radius-lg); --bs-modal-header-border-color: var(--border); --bs-modal-footer-border-color: var(--border); --bs-modal-padding: var(--sp-5); }
+/* Hộp thoại mang data-theme để lấy token, không lấy màu nền của trang, nếu không sẽ che lớp phủ và trang phía sau (BUG-093) */
+.modal[data-theme] { background: transparent; }
 .modal-backdrop { --bs-backdrop-bg: var(--ink); --bs-backdrop-opacity: .6; }
 .modal-title { font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; }
 .modal-footer { gap: var(--sp-2); }
@@ -1037,6 +1039,12 @@ fieldset.check-fieldset legend { font-size: var(--fs-sm); font-weight: 500; marg
 .receipt-total > div { display: flex; justify-content: space-between; gap: var(--sp-2); }
 .receipt-grand { font-weight: 700; font-size: var(--fs-lg); }
 .receipt-foot { padding-top: var(--sp-2); text-align: center; }
+/* SPEC 3.15-10: in vé điện tử khổ A4, chỉ gồm vé, QR và thông tin đơn (trang hóa đơn 80mm vẫn dùng @page mặc định bên dưới) */
+@page ticket-a4 { size: A4; margin: 12mm; }
+@media print {
+  .ticket-print-area { page: ticket-a4; }
+  .site-header, .bare-header, .site-footer, .assistant, .toast-stack, [data-self-cancel], [data-im-here-box] { display: none !important; }
+}
 @media print {
   @page { size: 80mm auto; margin: 0; }
   .no-print, .print-toolbar, .demo-bar, .pos-topbar { display: none !important; }
@@ -1057,7 +1065,9 @@ fieldset.check-fieldset legend { font-size: var(--fs-sm); font-weight: 500; marg
 .timeline li.tl-warning .bi { color: var(--warning-fg); }
 .timeline li.tl-danger .bi { color: var(--danger-fg); }
 .timeline li.tl-info .bi { color: var(--info-fg); }
-.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-4); }
+/* BUG-090: flex thay cho lưới auto-fit để hàng cuối giãn kín (5 thẻ trên 3 cột không còn ô trống); mỗi thẻ vẫn rộng ít nhất 300px (BUG-026) */
+.kpi-row { display: flex; flex-wrap: wrap; gap: var(--sp-4); }
+.kpi-row > * { flex: 1 1 300px; min-width: 0; }
 .kpi-row .kpi-card { padding: var(--sp-4); gap: var(--sp-2); flex-direction: column; }
 .kpi-row .kpi-value { font-size: var(--fs-28); white-space: nowrap; }
 .chart-card { margin: 0; height: 100%; display: flex; flex-direction: column; }
@@ -1265,6 +1275,11 @@ fieldset.check-fieldset legend { font-size: var(--fs-sm); font-weight: 500; marg
 .tier-stats dd { margin: 0; font-size: var(--fs-xl); font-weight: 700; }
 .tier-card-qr { background: var(--white); color: var(--ink); padding: var(--sp-3); border-radius: var(--radius-md); display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
 .tier-card-qr img { width: 140px; height: 140px; display: block; }
+/* BUG-087: mã 6 số dùng ví và điểm tại quầy, cạnh QR thành viên */
+.tier-card-aside { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: stretch; }
+.paycode-box { display: flex; flex-direction: column; justify-content: center; gap: var(--sp-1); max-width: 220px; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); }
+.paycode-label { margin: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
+.paycode-digits { margin: 0; font-size: var(--fs-3xl); font-weight: 700; letter-spacing: 0.08em; color: var(--text); white-space: nowrap; }
 .account-bills { display: flex; flex-direction: column; gap: var(--sp-3); }
 .account-bill { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; }
 .account-bill:hover { border-color: var(--primary); }

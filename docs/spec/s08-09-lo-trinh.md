@@ -118,5 +118,6 @@ Mẫu PROGRESS.md:
 - Khách tự xóa tài khoản hoặc yêu cầu xóa dữ liệu cá nhân (Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15).
 - Gửi SMS. Email chỉ gửi thật khi đã cấu hình SMTP.
 - Giải mã KDM và điều khiển máy chiếu thật.
+- Nạp tiền vào ví FPoly: ví điện tử và thẻ trả trước chỉ do ngân hàng hoặc tổ chức trung gian thanh toán được Ngân hàng Nhà nước cấp phép cung ứng (Nghị định 52/2024/NĐ-CP); ví của rạp chỉ nhận tiền hoàn (PROGRESS.md, quyết định 103).
 - Ứng dụng di động.
 - Đa ngôn ngữ: giao diện chỉ có tiếng Việt.

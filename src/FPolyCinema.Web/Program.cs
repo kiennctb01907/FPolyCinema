@@ -46,12 +46,20 @@ builder.Services.AddScoped<IEmailSender>(sp => sp.GetRequiredService<IOptions<Em
     : new OutboxEmailSender(sp.GetRequiredService<IClock>()));
 builder.Services.AddScoped<BillStatusService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddSingleton<LoginThrottleService>(); // dùng IMemoryCache đăng ký ở phần Phase 7
+// Bổ sung 27/11/2026 (SPEC 3.15): voucher, khách hàng, nhật ký, email vé, nhắc phim
+builder.Services.AddScoped<VoucherAdminService>();
+builder.Services.AddScoped<CustomerAdminService>();
+builder.Services.AddScoped<AuditLogService>();
+builder.Services.AddScoped<TicketMailer>();
+builder.Services.AddScoped<MovieReminderService>();
 builder.Services.AddScoped<PasswordResetService>();
 builder.Services.AddScoped<UploadService>();
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<DrinkService>();
 builder.Services.AddScoped<StaffService>();
 builder.Services.AddScoped<MovieService>();
+builder.Services.AddScoped<MovieGenreService>();
 builder.Services.AddScoped<DistributorService>();
 builder.Services.AddScoped<AuditoriumService>();
 builder.Services.AddScoped<PricingService>();
@@ -97,6 +105,7 @@ builder.Services.AddScoped<AiSchedulerService>();
 builder.Services.AddSignalR(o => Microsoft.AspNetCore.SignalR.HubOptionsExtensions.AddFilter<FPolyCinema.Web.Hubs.HubErrorFilter>(o));
 builder.Services.AddHostedService<FPolyCinema.Web.Background.SeatHoldSweeper>();
 builder.Services.AddHostedService<FPolyCinema.Web.Background.ShowtimeClockService>();
+builder.Services.AddHostedService<FPolyCinema.Web.Background.MovieReminderWorker>();
 
 // ---------------------------------------------------------------- xác thực và phân quyền (SPEC 2.5, slide bài 4)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

@@ -161,7 +161,9 @@ public class SeededDatabaseTests
         var discounts = AudienceDiscountDAL.GetAll().ToDictionary(d => d.AudienceType);
         Assert.Equal(AudienceType.All.Length, discounts.Count);
         Assert.Equal((0m, false), (discounts[AudienceType.Adult].DiscountPercent, discounts[AudienceType.Adult].PosOnly));
-        Assert.Equal((10m, false, true), (discounts[AudienceType.U22].DiscountPercent, discounts[AudienceType.U22].PosOnly, discounts[AudienceType.U22].RequiresDocument));
+        Assert.Equal((10m, true, true), (discounts[AudienceType.U22].DiscountPercent, discounts[AudienceType.U22].PosOnly, discounts[AudienceType.U22].RequiresDocument));
+        // U22 chỉ bán tại quầy: hóa đơn online mẫu không có vé U22
+        Assert.Equal(0, N("SELECT COUNT(*) FROM Tickets t JOIN Bills b ON b.Id = t.BillId WHERE b.Channel = @1 AND t.AudienceType <> @2", BillChannel.Online, AudienceType.Adult));
         Assert.Equal((20m, 20m, true), (discounts[AudienceType.ChildU13].DiscountPercent, discounts[AudienceType.ChildU13].LegalMinPercent, discounts[AudienceType.ChildU13].PosOnly));
         Assert.Equal((50m, 50m), (discounts[AudienceType.DisabledSevere].DiscountPercent, discounts[AudienceType.DisabledSevere].LegalMinPercent));
         Assert.Equal((100m, 100m), (discounts[AudienceType.DisabledExtreme].DiscountPercent, discounts[AudienceType.DisabledExtreme].LegalMinPercent));
@@ -218,6 +220,21 @@ public class SeededDatabaseTests
         Assert.Equal(5, StatisticDAL.TopBestSellingDrinks(Today.AddDays(-29), Today).Count);
         Assert.Equal(5, StatisticDAL.TopBestSellingMovies(Today.AddDays(-29), Today).Count);
         Assert.All(StatisticDAL.RevenueByDay(Today.AddDays(-29), Today), r => Assert.True(r.TotalRevenue > 0));
+        // BUG-088: ba thủ tục thống kê lọc được theo rạp (@CinemaId); cộng các rạp bằng toàn chuỗi
+        var chainDays = StatisticDAL.RevenueByDay(Today.AddDays(-29), Today);
+        var cinemaIds = CinemaDAL.GetAll().Select(c => c.Id).ToList();
+        var perCinema = cinemaIds.Select(id => StatisticDAL.RevenueByDay(Today.AddDays(-29), Today, id)).ToList();
+        Assert.All(perCinema, days => Assert.Equal(chainDays.Count, days.Count));
+        Assert.Equal(chainDays.Sum(r => r.TotalRevenue), perCinema.Sum(days => days.Sum(r => r.TotalRevenue)));
+        Assert.Equal(chainDays.Sum(r => r.TotalBills), perCinema.Sum(days => days.Sum(r => r.TotalBills)));
+        Assert.All(perCinema, days => Assert.True(days.Sum(r => r.TotalRevenue) < chainDays.Sum(r => r.TotalRevenue)));
+        var chainTopDrink = StatisticDAL.TopBestSellingDrinks(Today.AddDays(-29), Today)[0].TotalQuantitySold;
+        var chainTopMovie = StatisticDAL.TopBestSellingMovies(Today.AddDays(-29), Today)[0].TicketRevenue;
+        foreach (var id in cinemaIds)
+        {
+            Assert.True(StatisticDAL.TopBestSellingDrinks(Today.AddDays(-29), Today, id)[0].TotalQuantitySold < chainTopDrink);
+            Assert.True(StatisticDAL.TopBestSellingMovies(Today.AddDays(-29), Today, id)[0].TicketRevenue < chainTopMovie);
+        }
         var settlement = StatisticDAL.GetBoxOfficeSettlement(MovieDAL.GetAll().First(m => m.IsBlockbuster).Id, 2);
         Assert.True(settlement.TicketCount > 0 && settlement.DistributorAmount > 0);
     }

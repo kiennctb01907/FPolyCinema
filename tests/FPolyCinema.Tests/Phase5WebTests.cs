@@ -125,6 +125,27 @@ public class Phase5WebTests
     }
 
     [Fact]
+    public async Task Customer_AccountShowsPayCode_ApiReturnsSixDigits_StaffDenied()
+    {
+        // BUG-087: mã 6 số để thu ngân cho trả bằng ví hoặc đổi điểm tại quầy (UI U7.C5-04)
+        using var f = new WebAppFactory(_db.ConnectionString, tools: true);
+        var c = Client(f);
+        await c.GetAsync("/demo/switch-role?role=khach&returnUrl=%2F");
+        var html = System.Net.WebUtility.HtmlDecode(await (await c.GetAsync("/account")).Content.ReadAsStringAsync());
+        Assert.Contains("Mã dùng ví và điểm tại quầy", html);
+        Assert.Matches(@"data-paycode-digits[^>]*>\d{3} \d{3}<", html);
+        var res = await c.GetAsync("/account/pay-code");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var data = System.Text.Json.JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
+        Assert.Matches("^[0-9]{6}$", data.GetProperty("code").GetString());
+        Assert.InRange(data.GetProperty("secondsLeft").GetInt32(), 1, 60);
+
+        var staff = Client(f);
+        await staff.GetAsync("/demo/switch-role?role=cashier&returnUrl=%2Fme");
+        Assert.NotEqual(HttpStatusCode.OK, (await staff.GetAsync("/account/pay-code")).StatusCode);
+    }
+
+    [Fact]
     public async Task Webhook_WrongSignature401_WithoutAntiForgery_SimPageShowsTwoButtons()
     {
         using var f = new WebAppFactory(_db.ConnectionString, tools: false);

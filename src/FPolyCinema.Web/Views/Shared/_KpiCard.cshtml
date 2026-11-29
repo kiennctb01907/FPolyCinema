@@ -9,8 +9,12 @@
         {
             var up = Model.ChangePercent.Value >= 0;
             <span class="kpi-chip @(up ? "up" : "down")">
-                <i class="bi @(up ? "bi-arrow-up-right" : "bi-arrow-down-right")" aria-hidden="true"></i>@(up ? "Tăng" : "Giảm") @Math.Abs(Model.ChangePercent.Value).ToString("0.#", Fmt.Vi)% so với kỳ trước
+                <i class="bi @(up ? "bi-arrow-up-right" : "bi-arrow-down-right")" aria-hidden="true"></i>@(up ? "Tăng" : "Giảm") @Math.Abs(Model.ChangePercent.Value).ToString("0.#", Fmt.Vi)% @Model.ChangeSuffix
             </span>
+        }
+        else if (Model.ChangeNote != null)
+        {
+            <span class="small text-muted">@Model.ChangeNote</span>
         }
     </div>
 </div>

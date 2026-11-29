@@ -32,10 +32,19 @@
             <div><dt>Ví FPoly</dt><dd class="money">@Fmt.Money(u.WalletBalance)</dd></div>
         </dl>
     </div>
-    <figure class="tier-card-qr mb-0">
-        <img src="@Model.MemberQr" width="140" height="140" alt="Mã thành viên @u.MemberCode dạng QR" />
-        <figcaption class="small text-center">Đưa mã này cho thu ngân để tích điểm</figcaption>
-    </figure>
+    <div class="tier-card-aside">
+        <figure class="tier-card-qr mb-0">
+            <img src="@Model.MemberQr" width="140" height="140" alt="Mã thành viên @u.MemberCode dạng QR" />
+            <figcaption class="small text-center">Đưa mã này cho thu ngân để tích điểm</figcaption>
+        </figure>
+        @* BUG-087: mã 6 số đổi mỗi 60 giây; thu ngân nhập mã này khi khách trả bằng ví hoặc đổi điểm tại quầy *@
+        <div class="paycode-box" data-paycode data-seconds-left="@Model.PayCode.SecondsLeft">
+            <p class="paycode-label" id="paycode-label">Mã dùng ví và điểm tại quầy</p>
+            <p class="paycode-digits num" data-paycode-digits aria-labelledby="paycode-label" aria-live="polite">@Model.PayCode.Code[..3] @Model.PayCode.Code[3..]</p>
+            <p class="small text-muted mb-0"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Đổi mã sau <span class="num" data-paycode-left>@Model.PayCode.SecondsLeft</span> giây</p>
+            <p class="small text-muted mb-0">Chỉ đọc mã cho thu ngân khi bạn muốn trả bằng ví hoặc đổi điểm.</p>
+        </div>
+    </div>
 </section>
 
 <nav class="page-tabs my-4" aria-label="Mục tài khoản">

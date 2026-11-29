@@ -41,17 +41,18 @@ public class StatisticsController : AppControllerBase
         return View(new DashboardVm
         {
             Data = data, Ops = ops.Build(),
-            Revenue = new ChartVm("chart-revenue", "line", $"Doanh thu 30 ngày toàn chuỗi ({range})",
+            Revenue = new ChartVm("chart-revenue", "line", $"Doanh thu 30 ngày · {Scope} ({range})",
                 data.Revenue30.Select(r => r.RevenueDate.ToString("dd/MM")).ToList(),
-                new[] { new ChartSeries("Vé", data.Revenue30.Select(r => r.TicketRevenue).ToList(), "primary"), new ChartSeries("Bắp nước", data.Revenue30.Select(r => r.FnbRevenue).ToList(), "warning") }),
-            TopMovies = new ChartVm("chart-top-movies", "bar", $"Top 5 phim theo doanh thu vé ({range})",
+                new[] { new ChartSeries("Vé", data.Revenue30.Select(r => r.TicketRevenue).ToList(), "primary"), new ChartSeries("Bắp nước", data.Revenue30.Select(r => r.FnbRevenue).ToList(), "warning") },
+                PartialLast: data.Range30.To.Date == data.Today),
+            TopMovies = new ChartVm("chart-top-movies", "bar", $"Top 5 phim theo doanh thu vé · {Scope} ({range})",
                 data.TopMovies.Select(m => m.Title).ToList(), new[] { new ChartSeries("Doanh thu vé", data.TopMovies.Select(m => m.TicketRevenue).ToList(), "primary") }, Horizontal: true),
         });
     }
 
     /// <summary>Báo cáo (UI A6): bộ lọc khoảng ngày có mốc nhanh; thẻ KPI; biểu đồ; bảng chi tiết; nút "Xuất CSV".</summary>
     [HttpGet("admin/reports")]
-    public IActionResult Reports(string? tab, string? preset, DateTime? from, DateTime? to)
+    public IActionResult Reports(string? tab, string? preset, DateTime? from, DateTime? to, [FromServices] IClock clock)
     {
         tab = tab is TabVietnamese or TabOccupancy or TabShifts or TabWastage ? tab : TabRevenue;
         var range = _stats.Range(preset, from, to, tab == TabVietnamese ? StatisticsService.ThisMonth : StatisticsService.Last30);
@@ -67,11 +68,12 @@ public class StatisticsController : AppControllerBase
         {
             case TabRevenue:
             {
-                var r = _stats.Revenue(range);
+                var r = _stats.Revenue(range, cinemaId);
                 vm = With(vm, revenue: r, charts: new List<ChartVm>
                 {
-                    new("chart-rev-day", "line", $"Doanh thu theo ngày, toàn chuỗi ({label})", r.Days.Select(d => d.RevenueDate.ToString("dd/MM")).ToList(),
-                        new[] { new ChartSeries("Vé", r.Days.Select(d => d.TicketRevenue).ToList(), "primary"), new ChartSeries("Bắp nước", r.Days.Select(d => d.FnbRevenue).ToList(), "warning") }),
+                    new("chart-rev-day", "line", $"Doanh thu theo ngày · {Scope} ({label})", r.Days.Select(d => d.RevenueDate.ToString("dd/MM")).ToList(),
+                        new[] { new ChartSeries("Vé", r.Days.Select(d => d.TicketRevenue).ToList(), "primary"), new ChartSeries("Bắp nước", r.Days.Select(d => d.FnbRevenue).ToList(), "warning") },
+                        PartialLast: range.To.Date == clock.Today),
                     new("chart-top-drinks", "bar", $"Top 5 đồ uống bán chạy theo số lượng ({label})", r.TopDrinks.Select(d => d.DrinkName).ToList(),
                         new[] { new ChartSeries("Số phần", r.TopDrinks.Select(d => (long)d.TotalQuantitySold).ToList(), "warning") }, Horizontal: true, Money: false),
                     new("chart-top-movies", "bar", $"Top 5 phim theo doanh thu vé ({label})", r.TopMovies.Select(m => m.Title).ToList(),
@@ -134,6 +136,16 @@ public class StatisticsController : AppControllerBase
                         r.CashIn, r.CashRefund, r.Shift.ExpectedCash, r.Shift.ActualCashCounted, r.Shift.Discrepancy }));
                 name = "bien-ban-ca";
                 break;
+            case "cinemas":
+            {
+                // SPEC 3.15-13: doanh thu theo rạp
+                var rows = StatisticDAL.RevenueByCinema(range.From, range.ToExclusive);
+                long all = rows.Sum(x => x.Total);
+                csv = StatisticsService.Csv(new[] { "Rạp", "Số hóa đơn", "Doanh thu vé", "Doanh thu bắp nước", "Tổng doanh thu", "Tỷ trọng (%)" },
+                    rows.Select(x => new object?[] { x.CinemaName, x.Bills, x.TicketRevenue, x.FnbRevenue, x.Total, StatisticsService.Percent(x.Total, all) }));
+                name = "doanh-thu-theo-rap";
+                break;
+            }
             case TabWastage:
                 csv = StatisticsService.Csv(new[] { "Ngày duyệt", "Phiếu", "Rạp", "Nguyên liệu", "Số lượng", "Đơn vị", "Lý do", "Người lập", "Người duyệt" },
                     WastageLogDAL.Report(cinemaId, range.From, range.To.AddDays(1)).Select(r => new object?[] { r.DecidedAt, r.LogId, r.CinemaName, r.MaterialName, r.Quantity, r.Unit, r.Reason, r.CreatorName, r.DeciderName }));
@@ -141,7 +153,7 @@ public class StatisticsController : AppControllerBase
                 break;
             default:
             {
-                var r = _stats.Revenue(range);
+                var r = _stats.Revenue(range, cinemaId);
                 csv = StatisticsService.Csv(new[] { "Ngày", "Số hóa đơn", "Doanh thu vé", "Doanh thu bắp nước", "Tổng doanh thu" },
                     r.Days.Select(d => new object?[] { d.RevenueDate, d.TotalBills, d.TicketRevenue, d.FnbRevenue, d.TotalRevenue }));
                 name = "doanh-thu";

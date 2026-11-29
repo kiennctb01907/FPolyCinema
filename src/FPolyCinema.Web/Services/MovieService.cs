@@ -32,14 +32,17 @@ public class MovieService
 
     public MovieService(UploadService uploads) => _uploads = uploads;
 
-    public PagedResult<MovieRow> Search(string? query, bool? active, string? ageRating, int page, int pageSize)
+    public PagedResult<MovieRow> Search(string? query, bool? active, string? ageRating, int page, int pageSize, string? genre = null)
     {
         var rating = AgeRating.All.Contains(ageRating) ? ageRating : null;
-        var items = MovieDAL.Search(query, active, rating, Paging.Offset(page, pageSize), pageSize, out int total);
+        var items = MovieDAL.Search(query, active, rating, Paging.Offset(page, pageSize), pageSize, out int total, string.IsNullOrWhiteSpace(genre) ? null : genre);
         return new PagedResult<MovieRow>(items, page, pageSize, total);
     }
 
     public Movie Get(int id) => MovieDAL.GetById(id) ?? throw CategoryService.NotFound();
+
+    /// <summary>Các mã thể loại phim đang gắn; phim mới hoặc phim vừa bị xóa thì rỗng.</summary>
+    public IReadOnlyCollection<string> GenreCodes(int? id) => id is int i ? CsvList.Split(MovieDAL.GetById(i)?.Genres).ToList() : new List<string>();
 
     public List<FilmRentalRule> RentalRules(int movieId) => FilmRentalRuleDAL.GetByMovie(movieId);
 
@@ -57,8 +60,9 @@ public class MovieService
         var original = string.IsNullOrWhiteSpace(input.OriginalTitle) ? null : input.OriginalTitle.Trim();
         if (original?.Length > 200) errors["OriginalTitle"] = "Tên gốc tối đa 200 ký tự.";
 
-        var genres = input.Genres.Where(Genre.All.Contains).Distinct().ToList();
+        var genres = input.Genres.Where(g => !string.IsNullOrWhiteSpace(g)).Distinct().ToList();
         if (genres.Count == 0) errors["Genres"] = "Bạn chọn ít nhất một thể loại.";
+        else if (CsvList.Join(genres).Length > GenreRules.MovieGenresMax) errors["Genres"] = "Bạn chọn quá nhiều thể loại. Bạn bỏ bớt rồi lưu lại.";
         if (input.DurationMinutes < 1 || input.DurationMinutes > 400) errors["DurationMinutes"] = "Thời lượng phải từ 1 đến 400 phút.";
         if (!AgeRating.All.Contains(input.AgeRating)) errors["AgeRating"] = "Bạn chọn nhãn độ tuổi theo giấy phép phân loại.";
         var license = string.IsNullOrWhiteSpace(input.ClassificationLicenseNo) ? null : input.ClassificationLicenseNo.Trim();
@@ -107,6 +111,10 @@ public class MovieService
                 m = MovieDAL.GetById(id.Value, conn, tx) ?? throw CategoryService.NotFound();
                 oldPoster = m.PosterUrl;
             }
+            // Thể loại phải còn trong bảng MovieGenres và đang hoạt động (hoặc phim đã gắn sẵn); khóa tới hết giao dịch để không bị xóa giữa chừng
+            var current = CsvList.Split(m.Genres);
+            var usable = MovieGenreDAL.LockForMovie(genres, conn, tx).Where(g => GenreRules.Selectable(g.Code, g.Active, current)).Select(g => g.Code).ToHashSet();
+            if (!genres.All(usable.Contains)) throw FieldErrors.Of("Genres", "Có thể loại đã bị xóa hoặc ngưng. Bạn tải lại trang rồi chọn lại.");
             m.Title = title;
             m.OriginalTitle = original;
             m.Genres = CsvList.Join(genres);

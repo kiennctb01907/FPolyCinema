@@ -31,7 +31,9 @@ public sealed class BillDetailsVm
 /// <summary>Một biểu đồ Chart.js: loại, nhãn trục, các series; màu lấy từ token ở phía trình duyệt (UI U3-04).</summary>
 public sealed record ChartSeries(string Label, IReadOnlyList<long> Data, string Tone);
 
-public sealed record ChartVm(string Id, string Type, string Title, IReadOnlyList<string> Labels, IReadOnlyList<ChartSeries> Series, bool Horizontal = false, bool Money = true);
+/// <summary>PartialLast: điểm cuối là hôm nay, số liệu chưa đủ ngày – biểu đồ đường vẽ đoạn cuối nét đứt và ghi chú (BUG-091).</summary>
+public sealed record ChartVm(string Id, string Type, string Title, IReadOnlyList<string> Labels, IReadOnlyList<ChartSeries> Series, bool Horizontal = false, bool Money = true,
+    bool PartialLast = false);
 
 /// <summary>Dashboard quản lý (UI A1).</summary>
 public sealed class DashboardVm

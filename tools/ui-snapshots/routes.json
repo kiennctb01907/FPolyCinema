@@ -114,6 +114,14 @@
     { "screen": "D4", "role": "guest", "variant": "san-khau-bang-sanh", "path": "/demo/multi-screen/stage?scenario=4", "area": "display", "phase": 8, "note": "Cửa sổ sân khấu: bảng sảnh nhúng iframe" },
     { "screen": "A9", "role": "shift", "path": "/me", "area": "admin", "phase": 8, "note": "Trang cá nhân của quản lý ca" },
     { "screen": "A9", "role": "gate", "path": "/me", "area": "gate", "phase": 8, "note": "Trang cá nhân của nhân viên soát vé" },
-    { "screen": "A10", "role": "manager", "path": "/admin/settings", "area": "admin", "phase": 8, "note": "Cấu hình rạp chỉ đọc: hệ thống rạp, tham số CinemaRules theo nhóm" }
+    { "screen": "A10", "role": "manager", "path": "/admin/settings", "area": "admin", "phase": 8, "note": "Cấu hình rạp chỉ đọc: hệ thống rạp, tham số CinemaRules theo nhóm" },
+    { "screen": "A11", "role": "manager", "path": "/admin/vouchers", "area": "admin", "phase": 8, "note": "Danh sách voucher" },
+    { "screen": "A11", "role": "manager", "variant": "them", "path": "/admin/vouchers/create", "area": "admin", "phase": 8, "note": "Form tạo voucher" },
+    { "screen": "A12", "role": "manager", "path": "/admin/customers", "area": "admin", "phase": 8, "note": "Danh sách khách hàng, che email và số điện thoại" },
+    { "screen": "A13", "role": "manager", "path": "/admin/audit-log", "area": "admin", "phase": 8, "note": "Nhật ký thao tác" },
+    { "screen": "A14", "role": "manager", "path": "/admin/genres", "area": "admin", "phase": 8, "note": "Danh sách thể loại phim" },
+    { "screen": "A14", "role": "manager", "variant": "them", "path": "/admin/genres/create", "area": "admin", "phase": 8, "note": "Form thêm thể loại phim" },
+    { "screen": "A14", "role": "manager", "variant": "sua", "path": "/admin/genres/1/edit", "area": "admin", "phase": 8, "note": "Form sửa, mã chỉ đọc" },
+    { "screen": "A14", "role": "manager", "variant": "chi-tiet", "path": "/admin/genres/1", "area": "admin", "phase": 8, "note": "Chi tiết và các phim thuộc thể loại" }
   ]
 }

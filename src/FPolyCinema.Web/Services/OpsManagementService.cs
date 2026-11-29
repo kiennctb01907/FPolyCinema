@@ -38,8 +38,13 @@ public class OpsManagementService
     private readonly InventoryService _inventory;
     private readonly LoyaltyService _loyalty;
 
-    public OpsManagementService(IClock clock, CinemaRules rules, RealtimeNotifier notifier, BillStatusService status, InventoryService inventory, LoyaltyService loyalty)
+    /// <summary>Email báo hoàn tiền cho khách đặt online (SPEC 3.15-09); null trong test không cần email.</summary>
+    private readonly TicketMailer? _mailer;
+
+    public OpsManagementService(IClock clock, CinemaRules rules, RealtimeNotifier notifier, BillStatusService status, InventoryService inventory, LoyaltyService loyalty,
+        TicketMailer? mailer = null)
     {
+        _mailer = mailer;
         _clock = clock;
         _rules = rules;
         _notifier = notifier;
@@ -112,6 +117,7 @@ public class OpsManagementService
         int? shiftId = shift?.CinemaId == cid ? shift.Id : null;
         var kdsRemoved = new List<(int BillId, int? Pickup)>();
         var fnbChanged = new List<(int BillId, int? Pickup)>();
+        var onlineRefunds = new List<(int BillId, long Amount)>();
 
         var (summary, seats) = DBUtil.InTransaction((conn, tx) =>
         {
@@ -144,6 +150,7 @@ public class OpsManagementService
                     if (p.Key == PaymentMethod.Wallet && b0.CustomerId is int wc) WalletService.Credit(wc, amount, $"Hoàn tiền do hủy suất, hóa đơn {b0.Code}", b0.Id, now, conn, tx);
                     refunded += amount;
                 }
+                if (b0.Channel == BillChannel.Online) onlineRefunds.Add((b0.Id, b0.Total));
                 var b = BillDAL.GetById(b0.Id, conn, tx)!;
                 _inventory.ReleaseForVoid(b, userId, now, conn, tx);
                 if (b.FnbStatus is FnbStatus.Preparing or FnbStatus.ReadyForPickup) kdsRemoved.Add((b.Id, b.PickupNumber));
@@ -199,6 +206,8 @@ public class OpsManagementService
         foreach (var (billId, pickup) in fnbChanged)
             await _notifier.FnbStatusChanged(billId, FnbStatus.Voided, pickup, StatusDisplay.Of(StatusDisplay.Fnb, FnbStatus.Voided).Label);
         await InventoryService.PublishAlerts(_notifier, stockBefore);
+        foreach (var (billId, amount) in onlineRefunds)
+            _mailer?.Refunded(billId, amount, "phương thức thanh toán gốc", $"Suất {info.Movie.Title} lúc {Fmt.DateTime(info.Showtime.StartTime)} tại {info.Auditorium.Name} đã bị hủy do sự cố. Rạp hoàn tiền và tặng bạn voucher bồi thường (xem ở mục Voucher của tài khoản).");
         return summary;
     }
 

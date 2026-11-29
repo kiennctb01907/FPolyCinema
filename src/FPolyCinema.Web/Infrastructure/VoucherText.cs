@@ -23,6 +23,24 @@ public static class VoucherText
         return string.Join(" · ", parts);
     }
 
+    /// <summary>Nhãn nguồn voucher (UI A11).</summary>
+    public static string SourceLabel(string source) => source switch
+    {
+        VoucherSource.Compensation => "Bồi thường",
+        VoucherSource.Corporate => "Doanh nghiệp",
+        _ => "Khuyến mãi",
+    };
+
+    /// <summary>Nhãn và tông màu tình trạng ở trang quản lý (VoucherAdminRules.Status).</summary>
+    public static (string Label, string Tone) StatusLabel(string status) => status switch
+    {
+        Domain.Rules.VoucherAdminRules.StatusUsable => ("Đang dùng được", "success"),
+        Domain.Rules.VoucherAdminRules.StatusUpcoming => ("Chưa tới ngày", "info"),
+        Domain.Rules.VoucherAdminRules.StatusExpired => ("Hết hạn", "neutral"),
+        Domain.Rules.VoucherAdminRules.StatusUsedUp => ("Hết lượt", "warning"),
+        _ => ("Đã tắt", "neutral"),
+    };
+
     /// <summary>Trạng thái voucher của khách: còn dùng, đã dùng, hết hạn, ngưng.</summary>
     public static (string Label, string Tone) State(Voucher v, DateTime now) =>
         !v.Active ? ("Ngưng áp dụng", "neutral")

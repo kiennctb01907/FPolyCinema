@@ -47,6 +47,23 @@ public static class DeleteRules
         return DeleteDecision.Allow("Tài khoản bị xóa vĩnh viễn, nhân viên không đăng nhập được nữa.");
     }
 
+    /// <summary>Voucher (SPEC 3.15-04): chỉ xóa khi chưa có hóa đơn nào gắn voucher và không thuộc hợp đồng doanh nghiệp; còn lại đề nghị tắt.</summary>
+    public static DeleteDecision Voucher(int billCount, bool corporate, bool isActive)
+    {
+        if (corporate) return DeleteDecision.Block("Voucher này thuộc một hợp đồng doanh nghiệp nên không xóa được. Bạn có thể tắt voucher.", isActive);
+        if (billCount > 0)
+            return DeleteDecision.Block($"Voucher này đã gắn với {billCount} hóa đơn nên không xóa được, để giữ đúng lịch sử giảm giá. Bạn có thể tắt voucher.", isActive);
+        return DeleteDecision.Allow("Voucher bị xóa vĩnh viễn, khách không dùng mã này được nữa.");
+    }
+
+    /// <summary>Thể loại phim (SPEC 3.14-07): chỉ xóa khi chưa có phim nào; đã có thì chỉ được ngưng.</summary>
+    public static DeleteDecision Genre(int movieCount, bool isActive)
+    {
+        if (movieCount > 0)
+            return DeleteDecision.Block($"Thể loại này đang có {movieCount} phim nên không xóa được. Bạn có thể ngưng hoạt động để không gắn thể loại này cho phim khác.", isActive);
+        return DeleteDecision.Allow("Thể loại phim bị xóa vĩnh viễn, không khôi phục được.");
+    }
+
     // ---------------------------------------------------------------- Phase 3
     /// <summary>Phim: chỉ xóa cứng khi chưa có suất chiếu hay vé (SPEC 3.14). Nếu đã có thì chỉ được ngưng (Active = 0).</summary>
     public static DeleteDecision Movie(int showtimeCount, int ticketCount, int kdmCount, int rentalRuleCount, bool isActive)

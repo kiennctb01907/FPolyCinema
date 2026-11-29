@@ -45,9 +45,9 @@
                 <fieldset class="check-fieldset" data-field="Genres">
                     <legend>Thể loại <span class="req" aria-hidden="true">*</span></legend>
                     <div class="check-grid">
-                        @foreach (var g in Genre.All)
+                        @foreach (var g in Model.GenreOptions)
                         {
-                            <label class="form-check"><input class="form-check-input" type="checkbox" name="Genres" value="@g" checked="@Model.Genres.Contains(g)" /><span class="form-check-label">@StatusDisplay.Of(StatusDisplay.Genres, g).Label</span></label>
+                            <label class="form-check"><input class="form-check-input" type="checkbox" name="Genres" value="@g.Code" checked="@Model.Genres.Contains(g.Code)" /><span class="form-check-label">@g.Name</span></label>
                         }
                     </div>
                     @Html.ValidationMessage("Genres")

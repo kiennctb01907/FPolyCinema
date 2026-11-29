@@ -25,7 +25,7 @@ public class DevToolsService
     /// <summary>Dòng phụ của thẻ phim: "Hành động · 2 giờ 05 phút".</summary>
     public static string MovieSubline(Movie m)
     {
-        var genre = CsvList.Split(m.Genres).Select(g => StatusDisplay.Of(StatusDisplay.Genres, g).Label).FirstOrDefault();
+        var genre = MovieGenreLabels.OfCsv(m.Genres).FirstOrDefault();
         return string.Join(" · ", new[] { genre, Fmt.Duration(m.DurationMinutes) }.Where(x => !string.IsNullOrEmpty(x)));
     }
 }

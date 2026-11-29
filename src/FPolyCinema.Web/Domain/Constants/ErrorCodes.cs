@@ -114,6 +114,10 @@ public static class ErrorCodes
     /// <summary>Số dư ví không đủ để thanh toán (SPEC 3.13).</summary>
     public const string WalletInsufficient = "WALLET_INSUFFICIENT";
 
+    // ---------------------------------------------------------------- Phase 8 (CONTRACTS C8-10)
+    /// <summary>Trả bằng ví hoặc đổi điểm tại quầy thiếu, sai hoặc hết hạn mã xác nhận 6 số của khách, hoặc đang khóa do nhập sai nhiều lần (BUG-087).</summary>
+    public const string MemberCodeInvalid = "MEMBER_CODE_INVALID";
+
     /// <summary>Mã HTTP của từng mã lỗi; mặc định 422 (vi phạm quy tắc nghiệp vụ).</summary>
     public static int HttpStatusOf(string code) => code switch
     {

@@ -19,6 +19,56 @@ public class Phase2RulesTests
 {
     private static readonly DateTime T0 = new(2026, 11, 7, 10, 0, 0);
 
+    // ---------------------------------------------------------------- khóa tạm đăng nhập (BUG-086)
+    [Fact]
+    public void LoginThrottle_LocksAfterMaxFailures_ResetsAfterWindowOrLockExpiry()
+    {
+        Assert.Equal("khach@fpolycinema.vn", LoginThrottleRules.Key("  Khach@FPolyCinema.vn "));
+        LoginAttempts? s = null;
+        for (int i = 1; i <= 4; i++)
+        {
+            s = LoginThrottleRules.AfterFailure(s, T0.AddSeconds(i), 5, 15);
+            Assert.Null(s.LockedUntil);
+            Assert.Equal(5 - i, LoginThrottleRules.RemainingAttempts(s, 5));
+        }
+        s = LoginThrottleRules.AfterFailure(s, T0.AddSeconds(5), 5, 15);
+        Assert.Equal(T0.AddSeconds(5).AddMinutes(15), s.LockedUntil);
+        Assert.Equal(0, LoginThrottleRules.RemainingAttempts(s, 5));
+        Assert.True(LoginThrottleRules.IsLocked(s, T0.AddMinutes(10)));
+        Assert.Equal(6, LoginThrottleRules.MinutesLeft(s.LockedUntil!.Value, T0.AddMinutes(10)));
+        Assert.False(LoginThrottleRules.IsLocked(s, T0.AddMinutes(16)));
+        // Hết khóa: lần sai tiếp theo đếm lại từ 1
+        var again = LoginThrottleRules.AfterFailure(s, T0.AddMinutes(16), 5, 15);
+        Assert.Equal(1, again.Failed);
+        Assert.Null(again.LockedUntil);
+        // Không sai thêm trong 15 phút: đếm lại từ đầu
+        var four = new LoginAttempts(4, T0, null);
+        Assert.Equal(1, LoginThrottleRules.AfterFailure(four, T0.AddMinutes(15), 5, 15).Failed);
+        Assert.Equal(5, LoginThrottleRules.AfterFailure(four, T0.AddMinutes(14), 5, 15).Failed);
+        Assert.False(LoginThrottleRules.IsLocked(null, T0));
+    }
+
+    // ---------------------------------------------------------------- mã 6 số dùng ví và điểm tại quầy (BUG-087)
+    [Fact]
+    public void MemberPayCode_SixDigits_ChangesEachStep_AcceptsCurrentAndPrevious()
+    {
+        var key = MemberPayCodeRules.KeyOf("chuoi-bam-mat-khau");
+        var t = new DateTime(2026, 11, 27, 10, 0, 15);
+        string now = MemberPayCodeRules.Current(key, 7, t);
+        Assert.Matches("^[0-9]{6}$", now);
+        Assert.Equal(now, MemberPayCodeRules.Current(key, 7, t.AddSeconds(30)));                    // cùng bước 60 giây
+        Assert.Equal(45, MemberPayCodeRules.SecondsLeft(t));
+        Assert.True(MemberPayCodeRules.Verify(key, 7, now, t));
+        Assert.True(MemberPayCodeRules.Verify(key, 7, now[..3] + " " + now[3..], t));             // thu ngân gõ có khoảng trắng
+        Assert.True(MemberPayCodeRules.Verify(key, 7, now, t.AddSeconds(60)));                     // bước liền sau vẫn nhận mã cũ
+        Assert.False(MemberPayCodeRules.Verify(key, 7, now, t.AddSeconds(120)));                   // hai bước sau thì hết hạn
+        Assert.False(MemberPayCodeRules.Verify(key, 8, now, t));                                    // mã của khách khác
+        Assert.False(MemberPayCodeRules.Verify(MemberPayCodeRules.KeyOf("mat-khau-moi"), 7, now, t)); // đổi mật khẩu thì mã đổi
+        Assert.False(MemberPayCodeRules.Verify(key, 7, null, t));
+        Assert.False(MemberPayCodeRules.Verify(key, 7, "12a456", t));
+        Assert.Null(MemberPayCodeRules.Normalize("12345"));
+    }
+
     // ---------------------------------------------------------------- OTP (SPEC 2.5)
     [Fact]
     public void Otp_GenerateCode_HasSixDigits()

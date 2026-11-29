@@ -142,9 +142,13 @@ public class OnlineBookingService
     private readonly RealtimeNotifier _notifier;
     private readonly PaymentOptions _payment;
 
+    /// <summary>Email xác nhận vé và hoàn tiền (SPEC 3.15-09); null trong test không cần email.</summary>
+    private readonly TicketMailer? _mailer;
+
     public OnlineBookingService(IClock clock, CinemaRules rules, BillService bills, BillStatusService status, SeatHoldService holds, InventoryService inventory,
-        LoyaltyService loyalty, RealtimeNotifier notifier, Microsoft.Extensions.Options.IOptions<PaymentOptions> payment)
+        LoyaltyService loyalty, RealtimeNotifier notifier, Microsoft.Extensions.Options.IOptions<PaymentOptions> payment, TicketMailer? mailer = null)
     {
+        _mailer = mailer;
         _clock = clock;
         _rules = rules;
         _bills = bills;
@@ -326,6 +330,7 @@ public class OnlineBookingService
             await _notifier.SeatMapUpdated(changes);
             await InventoryService.PublishAlerts(_notifier, stockBefore);
             await _notifier.PaymentStatusChanged(bill.Id, result.Code, BillStatus.Finish, null, "Thanh toán thành công", result.TicketUrl);
+            _mailer?.TicketConfirmed(bill.Id);
         }
         return result;
     }
@@ -501,7 +506,8 @@ public class OnlineBookingService
                     int held = ids.Count == 0 || anyMaintenance ? 0 : ShowtimeSeatDAL.Hold(sid, b.Id, now.AddMinutes(_rules.SeatHoldMinutes), now, ids, conn, tx);
                     if (ids.Count > 0 && held == ids.Count)
                     {
-                        // S3.7-05: giữ lại được đủ ghế cũ → finish
+                        // S3.7-05: giữ lại được đủ ghế cũ → finish (BUG-085: số tiền phải đủ tổng hóa đơn như nhánh còn hạn)
+                        if (p.Amount < b.Total) throw new BusinessRuleException(ErrorCodes.ValidationFailed, "Số tiền thanh toán không khớp với hóa đơn.");
                         foreach (var t in snap) ShowtimeSeatDAL.SetAudience(b.Id, t.SeatId, t.Audience, conn, tx);
                         Merge(seatChanges, Finalize(b, snap, PaymentMethod.VietQrSim, p.ProviderTxnId, p.Amount, pending, body, now, conn, tx));
                         evt = (b.Id, b.Code, BillStatus.Finish, null, "Thanh toán thành công", TicketUrl(b.Code));
@@ -536,15 +542,59 @@ public class OnlineBookingService
                     }, conn, tx);
             });
         }
+        catch (BusinessRuleException ex) when (p.Status == PaymentStatus.Succeeded && ex.Code != ErrorCodes.NotFound)
+        {
+            // BUG-085: cổng đã thu tiền nhưng không chốt được vé (số tiền không khớp vì voucher vừa hết hạn, kho không đủ, voucher hết lượt, ghế không còn giữ…):
+            // ghi nhận khoản thu rồi hoàn ngay về phương thức gốc, báo khách lý do; trả 200 để cổng không gửi lại.
+            var refunded = RecordAndRefundUnprocessable(p.BillId, p.ProviderTxnId!, p.Amount, body, ex.Message, now);
+            if (refunded == null) return new WebhookResult(200, "Đã xử lý trước đó.");
+            await _notifier.PaymentStatusChanged(p.BillId, refunded.Value.Code, PaymentStatus.Failed, null, refunded.Value.Message, null);
+            _mailer?.Refunded(p.BillId, p.Amount, "phương thức thanh toán gốc (VietQR)", refunded.Value.Message);
+            return new WebhookResult(200, "Không xuất được vé, đã hoàn tiền.");
+        }
         catch (BusinessRuleException ex)
         {
             return new WebhookResult(ex.HttpStatus, ex.Message);
         }
         await _notifier.SeatMapUpdated(seatChanges);
         if (stockBefore != null) await InventoryService.PublishAlerts(_notifier, stockBefore);
-        if (evt is { } e) await _notifier.PaymentStatusChanged(e.BillId, e.Code, e.Status, e.Reason, e.Message, e.Url);
+        if (evt is { } e)
+        {
+            await _notifier.PaymentStatusChanged(e.BillId, e.Code, e.Status, e.Reason, e.Message, e.Url);
+            // SPEC 3.15-09: email xác nhận vé hoặc báo hoàn tiền sau khi đã commit
+            if (e.Status == BillStatus.Finish) _mailer?.TicketConfirmed(e.BillId);
+            else if (e.Status == BillStatus.Cancel) _mailer?.Refunded(e.BillId, p.Amount, "phương thức thanh toán gốc (VietQR)", e.Message);
+        }
         return new WebhookResult(200, "OK");
     }
+
+    /// <summary>
+    /// BUG-085: webhook báo thành công nhưng không chốt được vé. Trong transaction riêng: ghi khoản thu SUCCEEDED với mã giao dịch của cổng (chặn xử lý lặp),
+    /// ghi khoản hoàn cùng số tiền, chuyển yêu cầu PENDING của đơn sang FAILED (khách bấm thanh toán lại sau khi sửa đơn), tạo thông báo cho khách.
+    /// Trả null khi mã giao dịch đã được ghi trước đó.
+    /// </summary>
+    private static (string Code, string Message)? RecordAndRefundUnprocessable(int billId, string providerTxnId, long amount, string body, string reason, DateTime now) =>
+        DBUtil.InTransaction<(string Code, string Message)?>((conn, tx) =>
+        {
+            var b = BillDAL.GetForUpdate(billId, conn, tx);
+            if (b == null || PaymentDAL.GetByProviderTxnId(providerTxnId, conn, tx) != null) return null;
+            PaymentDAL.FailPending(b.Id, conn, tx);
+            PaymentDAL.Insert(new Payment
+            {
+                BillId = b.Id, Method = PaymentMethod.VietQrSim, Direction = PaymentDirection.In, Amount = amount, Status = PaymentStatus.Succeeded,
+                ProviderTxnId = providerTxnId, RawPayload = body, CreatedAt = now,
+            }, conn, tx);
+            RefundVietQr(b.Id, amount, now, conn, tx);
+            var msg = $"Thanh toán cho đơn {b.Code} chưa xuất được vé: {LowerFirst(reason.TrimEnd('.'))}. Đã hoàn {Fmt.Money(amount)} về phương thức gốc.";
+            if (b.Status == BillStatus.Waiting) msg += " Bạn kiểm tra lại đơn rồi thanh toán lại.";
+            if (b.CustomerId is int cid)
+                NotificationDAL.Insert(new Notification { UserId = cid, Title = "Đã hoàn tiền giao dịch", Body = msg, Link = TicketUrl(b.Code), CreatedAt = now }, conn, tx);
+            return (b.Code, msg);
+        });
+
+    /// <summary>Viết thường chữ đầu của lý do khi ghép sau dấu hai chấm (BUG-092); giữ nguyên từ viết tắt như "VIP", "KDM".</summary>
+    internal static string LowerFirst(string s) =>
+        s.Length > 1 && char.IsUpper(s[0]) && !char.IsUpper(s[1]) ? char.ToLower(s[0], Fmt.Vi) + s[1..] : s;
 
     private static void RefundVietQr(int billId, long amount, DateTime now, SqlConnection conn, SqlTransaction tx) =>
         PaymentDAL.Insert(new Payment
@@ -642,6 +692,7 @@ public class OnlineBookingService
         });
         await _notifier.SeatMapUpdated(changes);
         if (stockBefore != null) await InventoryService.PublishAlerts(_notifier, stockBefore);
+        _mailer?.Refunded(bill.Id, refund, "ví FPoly của bạn", $"Bạn đã hủy đơn {bill.Code}. Ghế được trả lại và tiền đã hoàn vào ví.");
         return refund;
     }
 }

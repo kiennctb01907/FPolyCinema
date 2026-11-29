@@ -100,7 +100,7 @@ public class SeedDataTests
         var expected = new Dictionary<string, (decimal, decimal, bool, bool)>
         {
             [AudienceType.Adult] = (0, 0, false, false),
-            [AudienceType.U22] = (10, 0, false, true),
+            [AudienceType.U22] = (10, 0, true, true),
             [AudienceType.ChildU13] = (20, 20, true, true),
             [AudienceType.Child13To15] = (20, 20, true, true),
             [AudienceType.Senior] = (20, 20, true, true),

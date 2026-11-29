@@ -284,6 +284,8 @@ public class BillService
         else
         {
             var u = UserDAL.FindCustomer(query) ?? throw FieldErrors.Of("query", "Không tìm thấy thành viên. Bạn kiểm tra lại mã thành viên, số điện thoại hoặc email.");
+            // BUG-087: đổi sang thành viên khác thì bỏ số điểm đã đổi của người trước (điểm đổi phải có mã xác nhận của chính khách)
+            if (b.CustomerId != u.Id) b.PointsUsed = 0;
             b.CustomerId = u.Id;
         }
         BillDAL.Update(b, conn, tx);
@@ -310,8 +312,15 @@ public class BillService
         BillDAL.Update(bill, conn, tx);
     };
 
-    /// <summary>Đổi điểm: cần thành viên; 1 điểm = PointValueVnd, tối đa MaxPointsRedeemPercent giá trị hóa đơn (POINTS_INVALID).</summary>
-    public Task<Cart> ApplyPoints(PosContext ctx, int points) => Mutate(ctx, PointsChange(points));
+    /// <summary>
+    /// Đổi điểm tại quầy: cần thành viên; 1 điểm = PointValueVnd, tối đa MaxPointsRedeemPercent giá trị hóa đơn (POINTS_INVALID).
+    /// Số điểm lớn hơn 0 cần mã xác nhận 6 số của khách (BUG-087, MEMBER_CODE_INVALID); bỏ đổi điểm (0) thì không cần.
+    /// </summary>
+    public Task<Cart> ApplyPoints(PosContext ctx, int points, string? memberCode = null) => Mutate(ctx, (b, conn, tx) =>
+    {
+        if (points > 0 && b.CustomerId is int cid) MemberPayCodeService.Require(UserDAL.GetById(cid, conn, tx)!, memberCode, _clock.Now);
+        PointsChange(points)(b, conn, tx);
+    });
 
     /// <summary>Đổi điểm (0 là bỏ đổi điểm), dùng chung cho quầy và online.</summary>
     public Action<Bill, SqlConnection, SqlTransaction> PointsChange(int points) => (b, conn, tx) =>
@@ -378,7 +387,7 @@ public class BillService
     /// Trong một transaction: kiểm lại hạn giữ ghế, luật độ tuổi và người giám hộ, kho; tạo Tickets và mã QR, ShowtimeSeats chuyển BOOKED; bắp nước
     /// chuyển PREPARING và trừ ActualStock; ghi Payments; chuyển finish qua BillStateMachine; cộng điểm; rồi phát SEAT_MAP_UPDATED.
     /// </summary>
-    public async Task<CheckoutResult> Checkout(PosContext ctx, string? method, long? cashReceived)
+    public async Task<CheckoutResult> Checkout(PosContext ctx, string? method, long? cashReceived, string? memberCode = null)
     {
         if (method is not (PaymentMethod.Cash or PaymentMethod.VietQrSim or PaymentMethod.Wallet)) throw FieldErrors.Of("method", "Bạn chọn phương thức thanh toán.");
         var bill = await Current(ctx) ?? throw FieldErrors.Of("bill", "Hóa đơn trống. Bạn chọn ghế hoặc món trước.");
@@ -390,6 +399,12 @@ public class BillService
             if (b.Status != BillStatus.Waiting) throw new BusinessRuleException(ErrorCodes.InvalidTransition, "Hóa đơn đã thanh toán hoặc đã hủy.");
             if (SeatHoldRules.IsExpired(b.HoldExpiresAt, now))
                 throw new BusinessRuleException(ErrorCodes.PaymentExpired, $"Đã hết {_rules.SeatHoldMinutes} phút giữ ghế. Bạn chọn lại ghế để tiếp tục nhé.");
+            // BUG-087: trả bằng ví cần mã xác nhận 6 số của chính khách, không chỉ tra số điện thoại
+            if (method == PaymentMethod.Wallet)
+            {
+                if (b.CustomerId is not int payer) throw FieldErrors.Of("method", "Thanh toán bằng ví cần tra cứu thành viên (F1) trước.");
+                MemberPayCodeService.Require(UserDAL.GetById(payer, conn, tx)!, memberCode, now);
+            }
 
             ShowtimeInfo? info = null;
             if (b.ShowtimeId is int sid)

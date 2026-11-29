@@ -59,6 +59,8 @@ Kiểu dữ liệu và quy ước theo CONTRACTS mục 9. Mọi cột trạng th
 - [S6-33 P1 auto:table] Notifications(Id, UserId, Title, Body, Link, IsRead, CreatedAt)
 - [S6-34 P1 auto:table] AuditLogs(Id, UserId, Action, EntityType, EntityId, Detail, CreatedAt)
 - [S6-35 P1 auto:table] SchemaVersions(Id, Version UNIQUE, AppliedAt)
+- [S6-36 P8 auto:table] MovieReminders(Id, UserId, MovieId, CreatedAt, NotifiedAt) – khách đăng ký nhắc phim sắp chiếu (SPEC 3.15-11), UNIQUE(UserId, MovieId); tạo bằng Database/03_movie_reminders.sql để CSDL đã có cũng nhận bảng mới.
+- [S6-37 P8 auto:table] MovieGenres(Id, Code UNIQUE, Name UNIQUE, Description, Active) – thể loại phim (SPEC 3.15-14..16); Movies.Genres lưu danh sách Code cách nhau dấu phẩy; tạo và nạp 11 thể loại gốc bằng Database/04_movie_genres.sql để CSDL đã có cũng nhận bảng mới.
 
 ## 7. Kiểm thử và tiêu chuẩn hoàn thành
 - Unit test (tests/FPolyCinema.Tests) cho mọi lớp trong Domain/Rules, viết cùng phase với lớp đó:

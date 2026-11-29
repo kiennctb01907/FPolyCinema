@@ -77,7 +77,7 @@ public class DatabaseTests
         Assert.Contains("01_schema.sql", versions);
         Assert.Contains("02_procedures.sql", versions);
         var tables = Convert.ToInt32(DBUtil.ExecuteScalar("SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0"));
-        Assert.Equal(35, tables);
+        Assert.Equal(37, tables); // 35 bảng gốc + MovieReminders (S6-36) + MovieGenres (S6-37)
         var procs = Convert.ToInt32(DBUtil.ExecuteScalar("SELECT COUNT(*) FROM sys.procedures WHERE name LIKE 'sp[_]%'"));
         Assert.Equal(4, procs);
     }
@@ -152,7 +152,7 @@ public class DatabaseTests
     {
         var asm = typeof(Bill).Assembly;
         var entities = asm.GetTypes().Where(t => t.Namespace == "FPolyCinema.Web.Entities" && t.IsClass && t.IsPublic).ToList();
-        Assert.Equal(35, entities.Count);
+        Assert.Equal(37, entities.Count); // 35 bảng gốc + MovieReminders (S6-36) + MovieGenres (S6-37)
         foreach (var e in entities)
         {
             var dal = asm.GetType($"FPolyCinema.Web.DAL.{e.Name}DAL");

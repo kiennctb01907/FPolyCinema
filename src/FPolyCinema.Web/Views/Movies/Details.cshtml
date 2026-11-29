@@ -5,7 +5,7 @@
     var m = Model.Movie;
     ViewData["Title"] = m.Title;
     ViewData["Crumbs"] = new List<Crumb> { new("Phim và lịch chiếu"), new("Phim", "/admin/movies"), new(m.Title) };
-    var header = new PageHeaderVm { Title = m.Title, Description = string.Join(" · ", StatusDisplay.LabelsOfCsv(StatusDisplay.Genres, m.Genres)) + " · " + Fmt.Duration(m.DurationMinutes), Crumbs = new() { new("Phim", "/admin/movies"), new(m.Title) } };
+    var header = new PageHeaderVm { Title = m.Title, Description = string.Join(" · ", MovieGenreLabels.OfCsv(m.Genres)) + " · " + Fmt.Duration(m.DurationMinutes), Crumbs = new() { new("Phim", "/admin/movies"), new(m.Title) } };
     if (Model.CanManage)
     {
         header.Actions = @<text>

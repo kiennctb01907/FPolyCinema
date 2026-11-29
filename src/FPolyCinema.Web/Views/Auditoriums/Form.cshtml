@@ -27,7 +27,8 @@
                     }
                     else
                     {
-                        <input type="hidden" asp-for="CinemaId" />
+                        @* BUG-089: ô ẩn mang giá trị có id riêng, id "CinemaId" dành cho ô hiển thị tên rạp để nhãn trỏ đúng *@
+                        <input type="hidden" asp-for="CinemaId" id="CinemaId-value" />
                         <input class="form-control" id="CinemaId" value="@Model.CinemaName" disabled aria-describedby="cinema-help" />
                         <div class="form-text" id="cinema-help">Phòng không chuyển sang rạp khác được.</div>
                     }

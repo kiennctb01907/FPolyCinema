@@ -80,6 +80,7 @@ public class AccountController : AppControllerBase
             User = user, Tab = Tabs.Contains(tab) ? tab! : "tickets", Now = now,
             Progress = TierProgressCalculator.Of(spend, _rules.TierVipSpend12Months, _rules.TierVvipSpend12Months),
             MemberQr = QrSvg.DataUri(user.MemberCode ?? user.Email),
+            PayCode = MemberPayCodeService.CurrentFor(user, now),
             Upcoming = bills.Where(upcoming).OrderBy(b => b.StartTime).ToList(),
             Past = bills.Where(b => !upcoming(b)).ToList(),
             Wallet = WalletTransactionDAL.ForUser(user.Id), Points = PointTransactionDAL.ForUser(user.Id),
@@ -88,6 +89,16 @@ public class AccountController : AppControllerBase
             PointValueVnd = _rules.PointValueVnd, MaxPointsRedeemPercent = _rules.MaxPointsRedeemPercent,
             Profile = new ProfileVm { FullName = user.FullName, Phone = user.Phone, BirthDate = user.BirthDate, Email = user.Email },
         };
+    }
+
+    /// <summary>Mã xác nhận 6 số để thu ngân cho trả bằng ví hoặc đổi điểm tại quầy (BUG-087); trang Tài khoản gọi lại khi mã đổi.</summary>
+    [HttpGet("/account/pay-code")]
+    public IActionResult PayCode()
+    {
+        var user = UserDAL.GetById(CurrentUserId);
+        if (user == null) return ApiFail(ErrorCodes.NotFound, ApiResponseText.NotFound);
+        var (code, secondsLeft) = MemberPayCodeService.CurrentFor(user, _clock.Now);
+        return ApiOk(new { code, secondsLeft });
     }
 
     /// <summary>Đánh dấu mọi thông báo đã đọc.</summary>

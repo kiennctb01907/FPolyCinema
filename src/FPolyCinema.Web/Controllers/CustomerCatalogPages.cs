@@ -68,7 +68,7 @@ public class CustomerCatalogPages
     /// <summary>Dòng "thể loại · thời lượng · định dạng" của hero (UI C1-02); định dạng là định dạng phòng của các suất sắp tới, ví dụ "2D, IMAX".</summary>
     public static string Meta(Movie m, IEnumerable<string> formats)
     {
-        var genres = CsvList.Split(m.Genres).Take(2).Select(g => StatusDisplay.Of(StatusDisplay.Genres, g).Label);
+        var genres = MovieGenreLabels.OfCsv(m.Genres).Take(2);
         return string.Join(" · ", new[] { string.Join(", ", genres), Fmt.Duration(m.DurationMinutes), string.Join(", ", formats) }.Where(x => !string.IsNullOrEmpty(x)));
     }
 
@@ -131,7 +131,7 @@ public class CustomerCatalogPages
         {
             Movie = m,
             DistributorName = m.DistributorId is int did ? DistributorDAL.GetById(did)?.Name : null,
-            Genres = StatusDisplay.LabelsOfCsv(StatusDisplay.Genres, m.Genres).ToList(),
+            Genres = MovieGenreLabels.OfCsv(m.Genres).ToList(),
             Languages = StatusDisplay.LabelsOfCsv(StatusDisplay.Language, m.LanguageFormats).ToList(),
             Warnings = StatusDisplay.LabelsOfCsv(StatusDisplay.Warning, m.ContentWarnings).ToList(),
             Filter = f,
