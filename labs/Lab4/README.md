@@ -5,7 +5,7 @@ Môn Dự án .NET 1 · Lớp SD22301 · MSSV TB01907 · Đề tài: FPolyCinema
 ## Nội dung nộp
 
 - Mã nguồn trên GitHub: https://github.com/kiennctb01907/FPolyCinema/tree/lab4-nop-bai (tải cả thư mục: https://github.com/kiennctb01907/FPolyCinema/archive/refs/heads/lab4-nop-bai.zip). Mở `FPolyCinema.sln` bằng Visual Studio 2022.
-- Video demo: https://github.com/kiennctb01907/FPolyCinema/raw/lab4-nop-bai/labs/Lab4/video/TB01907_Lab4_DemoChucNang.mp4 (bấm vào để xem hoặc tải về; 4 phút 32 giây, không có tiếng, có chú thích trên màn hình).
+- Video demo: https://github.com/kiennctb01907/FPolyCinema/raw/lab4-nop-bai/labs/Lab4/video/TB01907_Lab4_DemoChucNang.mp4 (bấm vào để xem hoặc tải về; 4 phút 55 giây, có giọng đọc AI tiếng Việt (Microsoft An) và chú thích trên màn hình).
 
 Trên GitHub, mã nguồn nằm ở thư mục gốc, video nằm ở `labs/Lab4/video/`. File zip nộp LMS có mã nguồn trong thư mục `SourceCode/`; video nặng hơn giới hạn 5 MB nên chỉ nộp bằng link.
 
