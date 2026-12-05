@@ -1,0 +1,95 @@
+@model MyAttendanceVm
+@* Chấm công của chính nhân viên /pos/attendance (UI P9, SPEC 3.17-06..09): vào ca, ra ca; ca hôm nay, lịch 14 ngày tới, các lượt trong tháng.
+   Đang giữ ca két thì không ra ca được. *@
+@{
+    Layout = "_LayoutPos";
+    ViewData["Title"] = "Chấm công";
+    var d = Model.Data;
+    var open = d.Open;
+    var openTimes = open == null ? null : AttendanceService.Effective(open);
+    var today = d.Today.FirstOrDefault(l => l.Shift != null && l.Attendance == null) ?? d.Today.FirstOrDefault();
+}
+<div class="pos-scroll">
+    <partial name="_PageHeader" model="@(new PageHeaderVm { Title = "Chấm công", Description = $"{d.CinemaName} · {Fmt.WeekdayDate(Model.Now)}", Crumbs = new() { new Crumb("Chấm công") } })" />
+    <div class="row g-4">
+        <div class="col-12 col-xl-5">
+            <section class="card-ui card-ui-body clock-card" aria-labelledby="att-now">
+                <h2 class="card-ui-title" id="att-now">Hôm nay</h2>
+                <p class="clock-time num" data-clock="seconds" data-server-now="@Model.Now.ToString("yyyy-MM-ddTHH:mm:ss")">@Fmt.Time(Model.Now)</p>
+                @if (d.Today.Any(l => l.Shift != null))
+                {
+                    <ul class="ops-list mb-3">
+                        @foreach (var l in d.Today.Where(l => l.Shift != null))
+                        {
+                            <li>
+                                <span class="ops-main"><partial name="_StatusBadge" model="@(new StatusBadgeVm(StatusDisplay.Positions, l.Shift!.Position))" />
+                                    <span class="num">@Fmt.Time(l.Shift.StartAt) – @Fmt.Time(l.Shift.EndAt)</span></span>
+                                <partial name="_StatusBadge" model="@(new StatusBadgeVm(StatusDisplay.Attendance, l.Verdict.State))" />
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">Hôm nay bạn không có ca được phân. Vào ca lúc này sẽ được ghi là ngoài lịch để quản lý xem lại.</p>
+                }
+                @if (open == null)
+                {
+                    <form asp-antiforgery="true" method="post" action="/pos/attendance/clock-in" data-api-form>
+                        <button type="submit" class="btn btn-primary btn-xl w-100"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Vào ca</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="@(d.OpenIsStale ? "text-danger-fg" : null)">
+                        @(d.OpenIsStale ? "Bạn quên ra ca từ" : "Đang trong ca từ") <strong class="num">@Fmt.DateTime(openTimes!.In)</strong>.
+                    </p>
+                    @if (d.CashShift != null)
+                    {
+                        <p class="small text-muted" id="att-cash">Bạn đang giữ ca két ở máy @d.CashShift.TerminalCode. <a href="/pos/close-shift">Đóng ca két</a> trước khi ra ca.</p>
+                    }
+                    <form asp-antiforgery="true" method="post" action="/pos/attendance/clock-out" data-api-form>
+                        <button type="submit" class="btn btn-secondary btn-xl w-100" disabled="@(d.CashShift != null)" aria-describedby="@(d.CashShift != null ? "att-cash" : null)"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Ra ca</button>
+                    </form>
+                }
+                <p class="small text-muted mt-3 mb-0">Mở ca két, cho khách vào cửa và cập nhật đơn bếp cần đang trong ca. Quên chấm công thì báo quản lý ca sửa.</p>
+            </section>
+            <section class="card-ui card-ui-body mt-4" aria-labelledby="att-next">
+                <h2 class="card-ui-title" id="att-next">Lịch 14 ngày tới</h2>
+                @if (d.Upcoming.Count == 0)
+                {
+                    <p class="text-muted mb-0">Chưa có ca nào được xếp.</p>
+                }
+                else
+                {
+                    <ul class="ops-list">
+                        @foreach (var (s, cinema) in d.Upcoming)
+                        {
+                            <li>
+                                <span class="ops-main"><strong>@Fmt.WeekdayDate(s.StartAt)</strong> · <span class="num">@Fmt.Time(s.StartAt) – @Fmt.Time(s.EndAt)</span>
+                                    <span class="ops-sub">@cinema</span></span>
+                                <partial name="_StatusBadge" model="@(new StatusBadgeVm(StatusDisplay.Positions, s.Position))" />
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+        <div class="col-12 col-xl-7">
+            <section class="card-ui card-ui-body" aria-labelledby="att-month">
+                <h2 class="card-ui-title" id="att-month">Chấm công tháng @Model.Now.ToString("MM/yyyy")</h2>
+                @if (d.Month.Count == 0)
+                {
+                    <partial name="_EmptyState" model="@(new EmptyStateVm { Icon = "bi-clock-history", Title = "Chưa có ca hay lượt chấm công nào", Text = "Các ca và lượt chấm công trong tháng sẽ hiện ở đây." })" />
+                }
+                else
+                {
+                    <partial name="_AttendanceTable" model="@(new AttendanceTableVm(d.Month, false, true))" />
+                }
+            </section>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/pages/staff.js" asp-append-version="true"></script>
+}

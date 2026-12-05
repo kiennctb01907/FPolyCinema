@@ -1,0 +1,68 @@
+@model AttendanceSummaryVm
+@* Bảng công tháng /ops/attendance/summary (UI A17-02, SPEC 3.17-11): số ca, giờ theo lịch, giờ thực tế, giờ đêm, đi muộn, về sớm, vắng,
+   quên ra ca, ngoài lịch; xuất CSV. Không tính lương. *@
+@{
+    Layout = "_LayoutAdmin";
+    ViewData["Title"] = "Bảng công tháng";
+    ViewData["Crumbs"] = new List<Crumb> { new("Nhân sự"), new("Chấm công", $"/ops/attendance?cinemaId={Model.Cinema.Id}"), new("Bảng công tháng") };
+    var header = new PageHeaderVm
+    {
+        Title = $"Bảng công tháng {Model.Month:MM/yyyy}", Description = $"{Model.Cinema.Name} · giờ tính theo lượt đã ra ca; chưa tính lương, làm thêm hay phụ cấp.",
+        Crumbs = new() { new("Chấm công", $"/ops/attendance?cinemaId={Model.Cinema.Id}"), new("Bảng công tháng") },
+        Actions = @<text><a class="btn btn-secondary" href="/ops/attendance/summary/export?cinemaId=@Model.Cinema.Id&month=@Model.Month.ToString("yyyy-MM")"><i class="bi bi-download" aria-hidden="true"></i>Xuất CSV</a></text>,
+    };
+}
+<partial name="_PageHeader" model="header" />
+<form class="filter-bar" method="get" action="/ops/attendance/summary">
+    @if (Model.Cinemas.Count > 1)
+    {
+        <label class="visually-hidden" for="sm-cinema">Rạp</label>
+        <select id="sm-cinema" name="cinemaId" class="form-select">
+            @foreach (var c in Model.Cinemas) { <option value="@c.Id" selected="@(c.Id == Model.Cinema.Id)">@c.Name</option> }
+        </select>
+    }
+    else
+    {
+        <input type="hidden" name="cinemaId" value="@Model.Cinema.Id" />
+    }
+    <label class="visually-hidden" for="sm-month">Tháng</label>
+    <input id="sm-month" type="month" name="month" class="form-control" value="@Model.Month.ToString("yyyy-MM")" />
+    <button type="submit" class="btn btn-secondary">Xem</button>
+</form>
+@if (Model.Rows.Count == 0)
+{
+    <partial name="_EmptyState" model="@(new EmptyStateVm { Icon = "bi-table", Title = "Chưa có dữ liệu công", Text = "Tháng này rạp chưa xếp ca và chưa ai chấm công." })" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <caption class="visually-hidden">Bảng công theo nhân viên</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Nhân viên</th><th scope="col" class="num">Ca được phân</th><th scope="col" class="num">Giờ theo lịch</th><th scope="col" class="num">Giờ thực tế</th>
+                    <th scope="col" class="num">Giờ đêm</th><th scope="col" class="num">Đi muộn</th><th scope="col" class="num">Về sớm</th><th scope="col" class="num">Vắng</th>
+                    <th scope="col" class="num">Quên ra ca</th><th scope="col" class="num">Ngoài lịch</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td><span class="cell-main">@r.UserName</span><span class="d-block cell-sub">@StatusDisplay.RoleLabel(r.Role)</span></td>
+                        <td class="num">@r.Shifts</td>
+                        <td class="num">@AttendanceRules.HoursText(r.ScheduledMinutes)</td>
+                        <td class="num fw-semibold">@AttendanceRules.HoursText(r.WorkedMinutes)</td>
+                        <td class="num">@AttendanceRules.HoursText(r.NightMinutes)</td>
+                        <td class="num @(r.Late > 0 ? "text-danger-fg" : null)">@r.Late</td>
+                        <td class="num @(r.LeftEarly > 0 ? "text-danger-fg" : null)">@r.LeftEarly</td>
+                        <td class="num @(r.Absent > 0 ? "text-danger-fg" : null)">@r.Absent</td>
+                        <td class="num @(r.ForgotOut > 0 ? "text-danger-fg" : null)">@r.ForgotOut</td>
+                        <td class="num">@r.Unscheduled</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+<p class="small text-muted mt-3">Giờ đêm là phần trong khung 22:00–06:00 (BLLĐ 2019 Điều 106), dùng để bộ phận nhân sự tính phụ cấp. Đi muộn chỉ để theo dõi, không tự trừ lương.</p>

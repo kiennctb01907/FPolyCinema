@@ -1,0 +1,103 @@
+﻿1
+00:00:00,800 --> 00:00:08,397
+Xin chào thầy cô. Đây là phần trình bày Lab 5: quản lý nhân viên và quản lý khách hàng của hệ thống FPoly Cinema.
+
+2
+00:00:08,800 --> 00:00:16,832
+Đầu tiên, em đăng nhập bằng tài khoản quản lý rạp. Chỉ quản lý rạp mới được thêm, sửa, xóa nhân viên và khách hàng.
+
+3
+00:00:17,250 --> 00:00:19,423
+Phần một: quản lý nhân viên.
+
+4
+00:00:20,100 --> 00:00:24,966
+Danh sách nhân viên hiện vai trò, rạp làm việc và trạng thái tài khoản của từng người.
+
+5
+00:00:25,400 --> 00:00:31,984
+Em có thể lọc theo vai trò. Ví dụ, chọn vai trò thu ngân thì danh sách chỉ còn các thu ngân.
+
+6
+00:00:32,400 --> 00:00:35,095
+Bấm vào tên để xem chi tiết một nhân viên.
+
+7
+00:00:36,900 --> 00:00:43,707
+Bây giờ em thêm nhân viên mới. Nếu bấm lưu khi chưa nhập gì, form sẽ báo lỗi ngay dưới từng ô.
+
+8
+00:00:44,150 --> 00:00:50,413
+Em nhập email, họ tên, số điện thoại, chọn vai trò thu ngân và rạp làm việc, rồi bấm lưu.
+
+9
+00:00:58,550 --> 00:01:06,678
+Nhân viên mới đã được thêm. Mật khẩu được cấp ngẫu nhiên, gửi qua email, và nhân viên phải đổi mật khẩu ở lần đăng nhập đầu.
+
+10
+00:01:07,100 --> 00:01:11,907
+Tiếp theo em sửa nhân viên này: đổi số điện thoại và chuyển sang vai trò soát vé.
+
+11
+00:01:19,400 --> 00:01:25,343
+Công tắc trạng thái dùng để khóa hoặc mở tài khoản. Tài khoản bị khóa thì không đăng nhập được.
+
+12
+00:01:25,750 --> 00:01:31,272
+Nhân viên này chưa lập hóa đơn nào nên xóa được. Hệ thống hỏi lại trước khi xóa.
+
+13
+00:01:32,750 --> 00:01:40,629
+Còn nhân viên đã lập hóa đơn thì không xóa được, để giữ đúng lịch sử bán hàng. Hệ thống gợi ý khóa tài khoản thay vì xóa.
+
+14
+00:01:41,050 --> 00:01:43,727
+Phần hai: quản lý khách hàng thành viên.
+
+15
+00:01:44,150 --> 00:01:52,400
+Danh sách khách hàng hiện mã thành viên, hạng, điểm và ví. Email và số điện thoại được che bớt để bảo vệ dữ liệu cá nhân.
+
+16
+00:01:52,850 --> 00:01:58,336
+Em có thể tìm theo tên, mã thành viên, số điện thoại hoặc email, và lọc theo hạng.
+
+17
+00:01:59,450 --> 00:02:07,683
+Trang chi tiết hiện đầy đủ thông tin, hạng, điểm, ví và lịch sử giao dịch. Mỗi lần xem đều được ghi vào nhật ký thao tác.
+
+18
+00:02:08,100 --> 00:02:13,829
+Bây giờ em thêm khách hàng mới. Để trống họ tên và email thì form báo lỗi.
+
+19
+00:02:14,250 --> 00:02:19,487
+Em nhập họ tên, email, số điện thoại và ngày sinh, rồi bấm thêm khách hàng.
+
+20
+00:02:24,750 --> 00:02:32,025
+Khách hàng mới đã được tạo. Hệ thống tự cấp mã thành viên, hạng thành viên, và gửi mật khẩu qua email.
+
+21
+00:02:32,450 --> 00:02:40,745
+Tiếp theo em sửa số điện thoại và ngày sinh. Điểm và ví chỉ hiển thị, không sửa trực tiếp được, vì chúng chỉ thay đổi qua giao dịch.
+
+22
+00:02:43,800 --> 00:02:50,052
+Khách hàng này chưa có hóa đơn, điểm hay ví nên xóa được. Hệ thống hỏi lại trước khi xóa.
+
+23
+00:02:54,250 --> 00:03:02,315
+Khách đã có hóa đơn và điểm thì không xóa được, để giữ đúng lịch sử giao dịch. Khi cần, quản lý khóa tài khoản ở trang chi tiết.
+
+24
+00:03:03,300 --> 00:03:07,983
+Mọi thao tác thêm, sửa, xóa khách hàng đều được ghi vào nhật ký thao tác.
+
+25
+00:03:08,400 --> 00:03:11,018
+Cuối cùng, em đăng xuất khỏi hệ thống.
+
+26
+00:03:13,900 --> 00:03:19,279
+Phần trình bày Lab 5 đến đây là hết. Em cảm ơn thầy cô đã theo dõi.

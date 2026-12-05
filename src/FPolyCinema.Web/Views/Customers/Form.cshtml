@@ -1,0 +1,70 @@
+@model CustomerFormVm
+@* A12-04. Form thêm, sửa khách hàng theo mẫu A3 (SPEC 3.15-17, 3.15-18). Thêm mới: mật khẩu ngẫu nhiên gửi qua email, khách đổi ở lần đăng nhập đầu.
+   Khi sửa: mã thành viên, hạng, điểm, ví chỉ đọc vì chỉ thay đổi qua giao dịch (SPEC 3.15-06). *@
+@{
+    Layout = "_LayoutAdmin";
+    var isNew = Model.Id == null;
+    var title = isNew ? "Thêm khách hàng" : "Sửa thông tin khách hàng";
+    ViewData["Title"] = title;
+    ViewData["Crumbs"] = new List<Crumb> { new("Bán hàng"), new("Khách hàng", "/admin/customers"), new(isNew ? "Thêm khách hàng" : Model.FullName) };
+    var back = isNew ? "/admin/customers" : $"/admin/customers/{Model.Id}";
+}
+<div class="form-card">
+    <partial name="_PageHeader" model="@(new PageHeaderVm { Title = title, Description = isNew ? "Mật khẩu được cấp ngẫu nhiên và gửi tới email của khách; khách phải đổi ở lần đăng nhập đầu." : "Các ô có dấu * là bắt buộc.", Crumbs = new() { new("Khách hàng", "/admin/customers"), new(isNew ? "Thêm khách hàng" : Model.FullName) } })" />
+    <form asp-antiforgery="true" method="post" action="@(isNew ? "/admin/customers/create" : $"/admin/customers/{Model.Id}/edit")" class="card-ui" novalidate data-dirty-guard>
+        <partial name="~/Views/Login/_FormErrors.cshtml" />
+        <div class="form-grid cols-2 card-section">
+            <section aria-labelledby="sec-contact">
+                <h2 class="card-section-title" id="sec-contact">Thông tin liên hệ</h2>
+                <p class="card-section-desc">Email dùng để đăng nhập, nhận vé điện tử và mật khẩu được cấp.</p>
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label">Họ tên <span class="req" aria-hidden="true">*</span></label>
+                    <input asp-for="FullName" class="form-control" autocomplete="off" placeholder="Nguyễn Văn An" autofocus />
+                    <span asp-validation-for="FullName"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label">Email <span class="req" aria-hidden="true">*</span></label>
+                    <input asp-for="Email" class="form-control" type="email" autocomplete="off" placeholder="ten@gmail.com" />
+                    <span asp-validation-for="Email"></span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <label asp-for="Phone" class="form-label">Số điện thoại</label>
+                        <input asp-for="Phone" class="form-control" type="tel" inputmode="tel" placeholder="0901234567" />
+                        <span asp-validation-for="Phone"></span>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label for="BirthDate" class="form-label">Ngày sinh</label>
+                        <div class="date-field"><input type="date" class="form-control" id="BirthDate" name="BirthDate" value="@Model.BirthDate?.ToString("yyyy-MM-dd")" /><span class="date-display" aria-hidden="true"></span></div>
+                        <span asp-validation-for="BirthDate"></span>
+                        <div class="form-text">Dùng để kiểm tra độ tuổi khi mua vé phim có nhãn tuổi.</div>
+                    </div>
+                </div>
+            </section>
+            <section aria-labelledby="sec-member">
+                <h2 class="card-section-title" id="sec-member">Thành viên</h2>
+                @if (isNew)
+                {
+                    <p class="card-section-desc">Hệ thống tự cấp mã thành viên kế tiếp, hạng Thành viên, điểm và ví bằng 0.</p>
+                }
+                else
+                {
+                    <p class="card-section-desc">Điểm và ví chỉ thay đổi qua giao dịch, không sửa trực tiếp ở đây.</p>
+                    <dl class="detail-list">
+                        <dt>Mã thành viên</dt><dd class="num">@(Model.MemberCode ?? "–")</dd>
+                        <dt>Hạng</dt><dd><partial name="_StatusBadge" model="@(new StatusBadgeVm(StatusDisplay.Tier, Model.Tier ?? FPolyCinema.Web.Domain.Constants.LoyaltyTier.Member))" /></dd>
+                        <dt>Điểm</dt><dd class="num">@Fmt.Number(Model.LoyaltyPoints)</dd>
+                        <dt>Ví FPoly</dt><dd class="money">@Fmt.Money(Model.WalletBalance)</dd>
+                    </dl>
+                }
+            </section>
+        </div>
+        <div class="form-actions-sticky">
+            <a class="btn btn-ghost" href="@back">Hủy</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i>@(isNew ? "Thêm khách hàng" : "Lưu")</button>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
